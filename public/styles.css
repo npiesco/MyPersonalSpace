@@ -339,8 +339,112 @@ a { color: var(--ms-navy); }
   font-size: 11px;
 }
 
-.comment-edit-form {
+.comment-edit-form,
+.comment-reply-form {
   margin-top: 6px;
+}
+
+.comment-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comment-replies {
+  margin-left: 22px;
+  padding-left: 10px;
+  border-left: 3px solid var(--ms-blue);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comment-reply .comment-author {
+  background: #e4effb;
+}
+
+.comment-reply-form {
+  padding: 8px;
+  background: #f8fbff;
+  border: 1px dashed var(--ms-blue);
+}
+
+.reply-target-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ms-navy);
+}
+
+.comment-footer {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.comment-reactions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.react-pill,
+.wall-mini-btn {
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  padding: 2px 7px;
+  border: 1px solid #9ab6d8;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ms-navy);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.react-pill:hover,
+.wall-mini-btn:hover {
+  background: #eef5fd;
+  border-color: var(--ms-navy);
+}
+
+.react-pill.active {
+  background: #dcebff;
+  border-color: var(--ms-navy);
+  font-weight: 700;
+}
+
+.react-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 6px;
+  background: #fff;
+  border: 1px solid var(--ms-blue);
+  border-radius: 6px;
+  width: fit-content;
+}
+
+.react-choice {
+  font-size: 15px;
+  line-height: 1;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.react-choice:hover {
+  background: #eef5fd;
+}
+
+.react-choice.active {
+  background: #dcebff;
+  border-color: var(--ms-navy);
 }
 
 /* DRAWER & TOAST TRIGGERS (opened programmatically via topbar/actions) */

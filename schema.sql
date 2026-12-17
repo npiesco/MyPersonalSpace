@@ -14,9 +14,20 @@ CREATE TABLE IF NOT EXISTS top_eight (
 
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
   author TEXT NOT NULL,
   body TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id, id);
+
+CREATE TABLE IF NOT EXISTS comment_reactions (
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  reactor_id TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (comment_id, reactor_id, emoji)
 );
 
 CREATE TABLE IF NOT EXISTS song_history (

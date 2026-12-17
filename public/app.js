@@ -517,7 +517,173 @@ function renderTop8() {
   if (hasX) ensureTwitterWidgets();
 }
 
+const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '😡', '🔥'];
+
+function getReactorId() {
+  const storageKey = 'mypersonalspace_reactor_id';
+  let id = localStorage.getItem(storageKey) || '';
+  if (!/^[a-zA-Z0-9_-]{8,64}$/.test(id)) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : `v_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`);
+    localStorage.setItem(storageKey, id);
+  }
+  return id;
+}
+
 let editingCommentId = null;
+let openReactPickerId = null;
+let replyingTo = null; // { rootId, targetId, targetAuthor }
+
+function renderSingleCommentNode(c, { isReply, rootId, hasAdminKey, commentsEnabled }) {
+  const isEditing = hasAdminKey && editingCommentId === c.id;
+  const editHost = hasAdminKey && !isEditing
+    ? el('div', { className: 'comment-action-host' })
+    : null;
+  const delHost = hasAdminKey
+    ? el('div', { className: 'danger-btn-host comment-action-host' })
+    : null;
+  const actionsWrap = hasAdminKey
+    ? el('div', { className: 'comment-actions' }, editHost, delHost)
+    : null;
+
+  let bodyNode;
+  let saveEditHost = null;
+  let cancelEditHost = null;
+  let editForm = null;
+
+  if (isEditing) {
+    const authorInput = el('input', {
+      name: 'author',
+      maxlength: '40',
+      required: '',
+      value: c.author,
+    });
+    const bodyInput = el('textarea', {
+      name: 'body',
+      maxlength: '500',
+      rows: '3',
+      required: '',
+    }, c.body);
+    saveEditHost = el('div', { className: 'comment-action-host' });
+    cancelEditHost = el('div', { className: 'comment-action-host' });
+    editForm = el('form', { className: 'comment-edit-form stack' },
+      authorInput,
+      bodyInput,
+      el('div', { className: 'row' }, saveEditHost, cancelEditHost),
+    );
+    bodyNode = editForm;
+  } else {
+    bodyNode = el('p', { className: 'comment-body' }, c.body);
+  }
+
+  // Reactions + Reply bar
+  const reactions = Array.isArray(c.reactions) ? c.reactions : [];
+  const pills = reactions
+    .filter((r) => r.count > 0)
+    .map((r) => {
+      const btn = el('button', {
+        type: 'button',
+        className: r.mine ? 'react-pill active' : 'react-pill',
+        title: `Toggle ${r.emoji}`,
+      },
+      el('span', {}, r.emoji),
+      el('span', { className: 'react-count' }, String(r.count)));
+      btn.addEventListener('click', () => toggleReaction(c.id, r.emoji));
+      return btn;
+    });
+
+  let reactToggleBtn = null;
+  let replyBtn = null;
+  let pickerEl = null;
+
+  if (commentsEnabled) {
+    reactToggleBtn = el('button', {
+      type: 'button',
+      className: 'wall-mini-btn react-toggle-btn',
+      'aria-expanded': openReactPickerId === c.id ? 'true' : 'false',
+    }, 'React +');
+    reactToggleBtn.addEventListener('click', () => {
+      openReactPickerId = openReactPickerId === c.id ? null : c.id;
+      renderComments();
+    });
+
+    replyBtn = el('button', {
+      type: 'button',
+      className: 'wall-mini-btn reply-toggle-btn',
+    }, 'Reply');
+    replyBtn.addEventListener('click', () => {
+      replyingTo = (replyingTo && replyingTo.rootId === rootId && replyingTo.targetId === c.id)
+        ? null
+        : { rootId, targetId: c.id, targetAuthor: c.author };
+      openReactPickerId = null;
+      renderComments();
+    });
+
+    if (openReactPickerId === c.id) {
+      const mineSet = new Set(reactions.filter((r) => r.mine).map((r) => r.emoji));
+      pickerEl = el('div', { className: 'react-picker' },
+        ...ALLOWED_REACTIONS.map((emoji) => {
+          const btn = el('button', {
+            type: 'button',
+            className: mineSet.has(emoji) ? 'react-choice active' : 'react-choice',
+            'aria-label': `React with ${emoji}`,
+          }, emoji);
+          btn.addEventListener('click', () => toggleReaction(c.id, emoji));
+          return btn;
+        }),
+      );
+    }
+  }
+
+  const footer = el('div', { className: 'comment-footer' },
+    el('div', { className: 'comment-reactions-row' }, ...pills, reactToggleBtn, replyBtn),
+    pickerEl,
+  );
+
+  const row = el('article', {
+    className: isReply ? 'comment-item comment-reply' : 'comment-item',
+    'data-comment-id': String(c.id),
+  },
+  el('div', { className: 'comment-author' }, c.author),
+  el('div', { className: 'comment-content' },
+    el('div', { className: 'comment-meta' },
+      el('span', {}, c.created_at),
+      actionsWrap,
+    ),
+    bodyNode,
+    footer,
+  ));
+
+  return {
+    row,
+    setup: () => {
+      if (editHost) {
+        mount(buttonDefinition, editHost, { label: 'Edit', disabled: false });
+        editHost.addEventListener('vui:button-click', () => {
+          editingCommentId = c.id;
+          renderComments();
+        });
+      }
+      if (delHost) {
+        mount(buttonDefinition, delHost, { label: 'Delete', disabled: false });
+        delHost.addEventListener('vui:button-click', () => deleteComment(c.id));
+      }
+      if (isEditing && editForm && saveEditHost && cancelEditHost) {
+        mount(buttonDefinition, saveEditHost, { label: 'Save', disabled: false });
+        mount(buttonDefinition, cancelEditHost, { label: 'Cancel', disabled: false });
+        saveEditHost.addEventListener('vui:button-click', () => editForm.requestSubmit());
+        cancelEditHost.addEventListener('vui:button-click', () => {
+          editingCommentId = null;
+          renderComments();
+        });
+        editForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget.elements;
+          await updateComment(c.id, f.author.value, f.body.value);
+        });
+      }
+    },
+  };
+}
 
 function renderComments() {
   const list = $('#comments-list');
@@ -530,84 +696,94 @@ function renderComments() {
   }
 
   const hasAdminKey = Boolean(getAdminKey());
+  const commentsEnabled = state.settings.comments_enabled === 'true';
 
+  const roots = [];
+  const repliesByRoot = new Map();
   for (const c of state.comments) {
-    const isEditing = hasAdminKey && editingCommentId === c.id;
-    const editHost = hasAdminKey && !isEditing
-      ? el('div', { className: 'comment-action-host' })
-      : null;
-    const delHost = hasAdminKey
-      ? el('div', { className: 'danger-btn-host comment-action-host' })
-      : null;
-    const actionsWrap = hasAdminKey
-      ? el('div', { className: 'comment-actions' }, editHost, delHost)
-      : null;
-
-    let bodyNode;
-    let saveEditHost = null;
-    let cancelEditHost = null;
-    let editForm = null;
-
-    if (isEditing) {
-      const authorInput = el('input', {
-        name: 'author',
-        maxlength: '40',
-        required: '',
-        value: c.author,
-      });
-      const bodyInput = el('textarea', {
-        name: 'body',
-        maxlength: '500',
-        rows: '3',
-        required: '',
-      }, c.body);
-      saveEditHost = el('div', { className: 'comment-action-host' });
-      cancelEditHost = el('div', { className: 'comment-action-host' });
-      editForm = el('form', { className: 'comment-edit-form stack' },
-        authorInput,
-        bodyInput,
-        el('div', { className: 'row' }, saveEditHost, cancelEditHost),
-      );
-      bodyNode = editForm;
+    if (c.parent_id == null) {
+      roots.push(c);
     } else {
-      bodyNode = el('p', { className: 'comment-body' }, c.body);
+      if (!repliesByRoot.has(c.parent_id)) repliesByRoot.set(c.parent_id, []);
+      repliesByRoot.get(c.parent_id).push(c);
+    }
+  }
+
+  for (const root of roots) {
+    const thread = el('div', { className: 'comment-thread' });
+    const rootView = renderSingleCommentNode(root, {
+      isReply: false,
+      rootId: root.id,
+      hasAdminKey,
+      commentsEnabled,
+    });
+    thread.append(rootView.row);
+
+    const replies = (repliesByRoot.get(root.id) || []).slice().sort((a, b) => a.id - b.id);
+    const isReplyingHere = commentsEnabled && replyingTo && replyingTo.rootId === root.id;
+    const replySetups = [];
+    let replyForm = null;
+    let replySubmitHost = null;
+    let replyCancelHost = null;
+
+    if (replies.length || isReplyingHere) {
+      const repliesBox = el('div', { className: 'comment-replies' });
+      for (const rep of replies) {
+        const repView = renderSingleCommentNode(rep, {
+          isReply: true,
+          rootId: root.id,
+          hasAdminKey,
+          commentsEnabled,
+        });
+        repliesBox.append(repView.row);
+        replySetups.push(repView.setup);
+      }
+
+      if (isReplyingHere) {
+        const prefill = replyingTo.targetId !== root.id ? `@${replyingTo.targetAuthor} ` : '';
+        const authorInput = el('input', {
+          name: 'author',
+          maxlength: '40',
+          placeholder: 'Your name',
+          required: '',
+        });
+        const bodyInput = el('textarea', {
+          name: 'body',
+          maxlength: '500',
+          rows: '2',
+          placeholder: `Reply to ${replyingTo.targetAuthor}...`,
+          required: '',
+        }, prefill);
+        replySubmitHost = el('div', { className: 'comment-action-host' });
+        replyCancelHost = el('div', { className: 'comment-action-host' });
+        replyForm = el('form', { className: 'comment-reply-form stack' },
+          el('div', { className: 'reply-target-label' }, `Replying to ${replyingTo.targetAuthor}`),
+          authorInput,
+          bodyInput,
+          el('div', { className: 'row' }, replySubmitHost, replyCancelHost),
+        );
+        repliesBox.append(replyForm);
+      }
+
+      thread.append(repliesBox);
     }
 
-    const row = el('article', { className: 'comment-item' },
-      el('div', { className: 'comment-author' }, c.author),
-      el('div', { className: 'comment-content' },
-        el('div', { className: 'comment-meta' },
-          el('span', {}, c.created_at),
-          actionsWrap,
-        ),
-        bodyNode,
-      ),
-    );
-    list.append(row);
+    list.append(thread);
+    rootView.setup();
+    for (const fn of replySetups) fn();
 
-    if (editHost) {
-      mount(buttonDefinition, editHost, { label: 'Edit', disabled: false });
-      editHost.addEventListener('vui:button-click', () => {
-        editingCommentId = c.id;
+    if (replyForm && replySubmitHost && replyCancelHost) {
+      mount(buttonDefinition, replySubmitHost, { label: 'Post Reply', disabled: false });
+      mount(buttonDefinition, replyCancelHost, { label: 'Cancel', disabled: false });
+      replySubmitHost.addEventListener('vui:button-click', () => replyForm.requestSubmit());
+      replyCancelHost.addEventListener('vui:button-click', () => {
+        replyingTo = null;
         renderComments();
       });
-    }
-    if (delHost) {
-      mount(buttonDefinition, delHost, { label: 'Delete', disabled: false });
-      delHost.addEventListener('vui:button-click', () => deleteComment(c.id));
-    }
-    if (isEditing && editForm && saveEditHost && cancelEditHost) {
-      mount(buttonDefinition, saveEditHost, { label: 'Save', disabled: false });
-      mount(buttonDefinition, cancelEditHost, { label: 'Cancel', disabled: false });
-      saveEditHost.addEventListener('vui:button-click', () => editForm.requestSubmit());
-      cancelEditHost.addEventListener('vui:button-click', () => {
-        editingCommentId = null;
-        renderComments();
-      });
-      editForm.addEventListener('submit', async (e) => {
+      replyForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = e.currentTarget.elements;
-        await updateComment(c.id, f.author.value, f.body.value);
+        await submitReply(root.id, f.author.value, f.body.value, replySubmitHost);
       });
     }
   }
@@ -617,7 +793,7 @@ function renderComments() {
 
 async function loadAll() {
   const [profRes, ghRes, spRes] = await Promise.all([
-    fetch('/api/profile'),
+    fetch(`/api/profile?rid=${encodeURIComponent(getReactorId())}`),
     fetch('/api/github').catch(() => null),
     fetch('/api/spotify').catch(() => null),
   ]);
@@ -645,6 +821,55 @@ async function loadAll() {
   renderTop8();
   renderComments();
   syncTop8EditorFromSlot(Number($('#top8-form').elements.slot.value));
+}
+
+async function submitReply(parentId, author, body, submitHost) {
+  update(submitHost, { disabled: true, label: 'Posting...' });
+  try {
+    const res = await fetch('/api/wall', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ parent_id: parentId, author, body }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not post reply');
+    replyingTo = null;
+    showToast('Reply posted!');
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    if (submitHost.isConnected) update(submitHost, { disabled: false, label: 'Post Reply' });
+  }
+}
+
+async function toggleReaction(commentId, emoji) {
+  openReactPickerId = null;
+  try {
+    const res = await fetch('/api/wall', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'react',
+        comment_id: commentId,
+        emoji,
+        reactor_id: getReactorId(),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.error || 'Could not react');
+      renderComments();
+      return;
+    }
+    const target = state.comments.find((item) => item.id === commentId);
+    if (target && Array.isArray(data.reactions)) {
+      target.reactions = data.reactions;
+    }
+    renderComments();
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 async function updateComment(id, author, body) {

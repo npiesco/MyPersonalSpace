@@ -3,7 +3,7 @@
   <p><strong>A 2006 MySpace profile on Cloudflare Pages, D1, and Vanilla UI with zero frameworks.</strong></p>
 
   [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Workers-F38020?logo=cloudflare&logoColor=white)](wrangler.toml)
-  [![D1](https://img.shields.io/badge/D1-4%20SQLite%20tables-0051C3?logo=sqlite&logoColor=white)](schema.sql)
+  [![D1](https://img.shields.io/badge/D1-5%20SQLite%20tables-0051C3?logo=sqlite&logoColor=white)](schema.sql)
   [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-7%20components-2756D7)](vanilla-ui.json)
   [![API](https://img.shields.io/badge/API-5%20Pages%20Functions-0A7EA4)](#api-routes)
   [![Spotify](https://img.shields.io/badge/Spotify-Discord%20Gateway%20v10-1DB954?logo=spotify&logoColor=white)](discord-sync-worker/src/index.js)
@@ -14,7 +14,7 @@
 
 Personal "link in bio" pages all look identical, lock your profile behind someone else's domain, or pull in React and a bundler pipeline just to render a bio card, a song player, and a guestbook.
 
-**MyPersonalSpace puts a 2006 MySpace profile directly on Cloudflare Pages from static HTML, CSS, native ESM, 5 Pages Functions, and 4 D1 tables.**
+**MyPersonalSpace puts a 2006 MySpace profile directly on Cloudflare Pages from static HTML, CSS, native ESM, 5 Pages Functions, and 5 D1 tables.**
 
 No React. No Vite or Webpack build. No client-side polling timers or cron jobs. Live Spotify status refreshes on page load, tab visibility, focus, and online events via a stateless Cloudflare Worker (`/sync`), Top 8 slots support people, links, timestamped YouTube embeds, X posts, LinkedIn profiles, audio URLs, and auto-filled starred GitHub repositories, and visitors leave comments gated by an admin drawer toggle.
 
@@ -59,8 +59,8 @@ Open the **Admin** drawer from the top bar (`#admin-toggle-host`), paste `ADMIN_
 
 | Route | Auth | What it answers |
 | --- | --- | --- |
-| `GET /api/profile` | Public | Batches `settings`, ordered `top_eight` (`LIMIT 8`), and newest `comments` (`LIMIT 50`) from D1 (`functions/api/profile.js`) |
-| `POST /api/wall` | Public when `comments_enabled = 'true'` | Inserts a guestbook comment (`author` <= 40 chars, `body` <= 500 chars); returns `403` if comments are disabled (`functions/api/wall.js`) |
+| `GET /api/profile` | Public | Batches `settings`, ordered `top_eight` (`LIMIT 8`), and `comments` (`LIMIT 200`, including 1-level `parent_id` threads and aggregated `comment_reactions` with per-visitor `mine` state via `?rid=`) (`functions/api/profile.js`) |
+| `POST /api/wall` | Public when `comments_enabled = 'true'` | Posts a root comment, a 1-level reply (`parent_id` clamped to root), or toggles an emoji reaction (`action: "react"`) across 8 supported emojis (`functions/api/wall.js`) |
 | `PUT /api/wall` | `x-admin-key` | Updates an existing comment's `author` and `body` by integer `id` (`functions/api/wall.js`) |
 | `DELETE /api/wall?id=<id>` | `x-admin-key` | Deletes one comment row by integer ID (`functions/api/wall.js`) |
 | `POST /api/admin` | `x-admin-key` | Runs `update_settings` (validated allowlist + URL/boolean checks), `upsert_top8` (slots 1-8), or `delete_top8` (`functions/api/admin.js`) |
