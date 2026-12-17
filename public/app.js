@@ -517,6 +517,8 @@ function renderTop8() {
   if (hasX) ensureTwitterWidgets();
 }
 
+let editingCommentId = null;
+
 function renderComments() {
   const list = $('#comments-list');
   list.replaceChildren();
@@ -530,25 +532,83 @@ function renderComments() {
   const hasAdminKey = Boolean(getAdminKey());
 
   for (const c of state.comments) {
-    const delHost = hasAdminKey
-      ? el('div', { className: 'danger-btn-host comment-delete-host' })
+    const isEditing = hasAdminKey && editingCommentId === c.id;
+    const editHost = hasAdminKey && !isEditing
+      ? el('div', { className: 'comment-action-host' })
       : null;
+    const delHost = hasAdminKey
+      ? el('div', { className: 'danger-btn-host comment-action-host' })
+      : null;
+    const actionsWrap = hasAdminKey
+      ? el('div', { className: 'comment-actions' }, editHost, delHost)
+      : null;
+
+    let bodyNode;
+    let saveEditHost = null;
+    let cancelEditHost = null;
+    let editForm = null;
+
+    if (isEditing) {
+      const authorInput = el('input', {
+        name: 'author',
+        maxlength: '40',
+        required: '',
+        value: c.author,
+      });
+      const bodyInput = el('textarea', {
+        name: 'body',
+        maxlength: '500',
+        rows: '3',
+        required: '',
+      }, c.body);
+      saveEditHost = el('div', { className: 'comment-action-host' });
+      cancelEditHost = el('div', { className: 'comment-action-host' });
+      editForm = el('form', { className: 'comment-edit-form stack' },
+        authorInput,
+        bodyInput,
+        el('div', { className: 'row' }, saveEditHost, cancelEditHost),
+      );
+      bodyNode = editForm;
+    } else {
+      bodyNode = el('p', { className: 'comment-body' }, c.body);
+    }
 
     const row = el('article', { className: 'comment-item' },
       el('div', { className: 'comment-author' }, c.author),
       el('div', { className: 'comment-content' },
         el('div', { className: 'comment-meta' },
           el('span', {}, c.created_at),
-          delHost,
+          actionsWrap,
         ),
-        el('p', { className: 'comment-body' }, c.body),
+        bodyNode,
       ),
     );
     list.append(row);
 
+    if (editHost) {
+      mount(buttonDefinition, editHost, { label: 'Edit', disabled: false });
+      editHost.addEventListener('vui:button-click', () => {
+        editingCommentId = c.id;
+        renderComments();
+      });
+    }
     if (delHost) {
       mount(buttonDefinition, delHost, { label: 'Delete', disabled: false });
       delHost.addEventListener('vui:button-click', () => deleteComment(c.id));
+    }
+    if (isEditing && editForm && saveEditHost && cancelEditHost) {
+      mount(buttonDefinition, saveEditHost, { label: 'Save', disabled: false });
+      mount(buttonDefinition, cancelEditHost, { label: 'Cancel', disabled: false });
+      saveEditHost.addEventListener('vui:button-click', () => editForm.requestSubmit());
+      cancelEditHost.addEventListener('vui:button-click', () => {
+        editingCommentId = null;
+        renderComments();
+      });
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget.elements;
+        await updateComment(c.id, f.author.value, f.body.value);
+      });
     }
   }
 }
@@ -587,6 +647,25 @@ async function loadAll() {
   syncTop8EditorFromSlot(Number($('#top8-form').elements.slot.value));
 }
 
+async function updateComment(id, author, body) {
+  const res = await fetch('/api/wall', {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      'x-admin-key': getAdminKey(),
+    },
+    body: JSON.stringify({ id, author, body }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    showToast(data.error || 'Update failed (check Admin Key)');
+    return;
+  }
+  editingCommentId = null;
+  showToast('Comment updated');
+  await loadAll();
+}
+
 async function deleteComment(id) {
   const res = await fetch(`/api/wall?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
@@ -596,6 +675,7 @@ async function deleteComment(id) {
     showToast('Delete failed (check Admin Key)');
     return;
   }
+  if (editingCommentId === id) editingCommentId = null;
   showToast('Comment deleted');
   await loadAll();
 }

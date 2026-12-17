@@ -31,6 +31,41 @@ export async function onRequestPost({ request, env }) {
   return json({ comment: result }, 201);
 }
 
+export async function onRequestPut({ request, env }) {
+  if (!(await isAdmin(request, env))) {
+    return json({ error: 'Unauthorized.' }, 401);
+  }
+
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return json({ error: 'Invalid JSON.' }, 400);
+  }
+
+  const id = Number(payload.id);
+  const author = String(payload.author || '').trim().slice(0, 40);
+  const body = String(payload.body || '').trim().slice(0, 500);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    return json({ error: 'Invalid comment id.' }, 400);
+  }
+  if (!author || !body) {
+    return json({ error: 'Name and comment are required.' }, 400);
+  }
+
+  const updated = await env.DB
+    .prepare('UPDATE comments SET author = ?, body = ? WHERE id = ? RETURNING id, author, body, created_at')
+    .bind(author, body, id)
+    .first();
+
+  if (!updated) {
+    return json({ error: 'Comment not found.' }, 404);
+  }
+
+  return json({ comment: updated });
+}
+
 export async function onRequestDelete({ request, env }) {
   if (!(await isAdmin(request, env))) {
     return json({ error: 'Unauthorized.' }, 401);

@@ -61,6 +61,7 @@ Open the **Admin** drawer from the top bar (`#admin-toggle-host`), paste `ADMIN_
 | --- | --- | --- |
 | `GET /api/profile` | Public | Batches `settings`, ordered `top_eight` (`LIMIT 8`), and newest `comments` (`LIMIT 50`) from D1 (`functions/api/profile.js`) |
 | `POST /api/wall` | Public when `comments_enabled = 'true'` | Inserts a guestbook comment (`author` <= 40 chars, `body` <= 500 chars); returns `403` if comments are disabled (`functions/api/wall.js`) |
+| `PUT /api/wall` | `x-admin-key` | Updates an existing comment's `author` and `body` by integer `id` (`functions/api/wall.js`) |
 | `DELETE /api/wall?id=<id>` | `x-admin-key` | Deletes one comment row by integer ID (`functions/api/wall.js`) |
 | `POST /api/admin` | `x-admin-key` | Runs `update_settings` (validated allowlist + URL/boolean checks), `upsert_top8` (slots 1-8), or `delete_top8` (`functions/api/admin.js`) |
 | `GET /api/github` | Public | Top starred non-fork repos for `settings.github_username`, edge-cached 15 minutes (`functions/api/github.js`) |

@@ -327,10 +327,20 @@ a { color: var(--ms-navy); }
   color: var(--vui-danger-foreground);
 }
 
-.comment-delete-host .vui-button {
+.comment-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.comment-action-host .vui-button {
   min-width: auto;
   padding: 2px 8px;
   font-size: 11px;
+}
+
+.comment-edit-form {
+  margin-top: 6px;
 }
 
 /* DRAWER & TOAST TRIGGERS (opened programmatically via topbar/actions) */
