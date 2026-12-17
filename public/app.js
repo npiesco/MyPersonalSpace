@@ -749,39 +749,37 @@ loadAll().catch((err) => {
   showToast(`Failed to load profile: ${err.message}`);
 });
 
-// Event-based live Profile Song push over WebSocket (no timers/polling)
-let songSocket = null;
-function connectSongEvents() {
-  if (songSocket && (songSocket.readyState === WebSocket.OPEN || songSocket.readyState === WebSocket.CONNECTING)) {
-    return;
-  }
+// Event-based live Profile Song refresh via stateless Worker /sync (no timers/polling, no DO quota drain)
+let syncInFlight = false;
+async function syncSongNow() {
+  if (syncInFlight) return;
+  syncInFlight = true;
   try {
-    const ws = new WebSocket('wss://mypersonalspace-discord-sync.ngpiesco.workers.dev/ws');
-    songSocket = ws;
-    ws.addEventListener('message', (event) => {
-      try {
-        const next = JSON.parse(String(event.data));
-        const prev = state.settings;
-        if (
-          next.song_url !== prev.song_url ||
-          next.song_title !== prev.song_title ||
-          next.song_source !== prev.song_source ||
-          next.fav_song_url !== prev.fav_song_url ||
-          next.fav_song_title !== prev.fav_song_title
-        ) {
-          state.settings = { ...prev, ...next };
-          renderSongPlayer();
-        }
-      } catch {}
-    });
-    ws.addEventListener('close', () => {
-      if (songSocket === ws) songSocket = null;
-    });
-  } catch {}
+    const res = await fetch('https://mypersonalspace-discord-sync.ngpiesco.workers.dev/sync');
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    const next = data?.settings;
+    if (!next) return;
+    const prev = state.settings;
+    if (
+      next.song_url !== prev.song_url ||
+      next.song_title !== prev.song_title ||
+      next.song_source !== prev.song_source ||
+      next.fav_song_url !== prev.fav_song_url ||
+      next.fav_song_title !== prev.fav_song_title
+    ) {
+      state.settings = { ...prev, ...next };
+      renderSongPlayer();
+    }
+  } catch {
+  } finally {
+    syncInFlight = false;
+  }
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) connectSongEvents();
+  if (!document.hidden) syncSongNow();
 });
-window.addEventListener('online', connectSongEvents);
-connectSongEvents();
+window.addEventListener('focus', syncSongNow);
+window.addEventListener('online', syncSongNow);
+syncSongNow();

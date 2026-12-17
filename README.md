@@ -7,7 +7,7 @@
   [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-7%20components-2756D7)](vanilla-ui.json)
   [![API](https://img.shields.io/badge/API-5%20Pages%20Functions-0A7EA4)](#api-routes)
   [![Spotify](https://img.shields.io/badge/Spotify-Discord%20Gateway%20v10-1DB954?logo=spotify&logoColor=white)](discord-sync-worker/src/index.js)
-  [![Discord](https://img.shields.io/badge/Discord-Durable%20Object%20WS-5865F2?logo=discord&logoColor=white)](discord-sync-worker/wrangler.toml)
+  [![Discord](https://img.shields.io/badge/Discord-Stateless%20Worker%20Sync-5865F2?logo=discord&logoColor=white)](discord-sync-worker/wrangler.toml)
 </div>
 
 ---
@@ -16,7 +16,7 @@ Personal "link in bio" pages all look identical, lock your profile behind someon
 
 **MyPersonalSpace puts a 2006 MySpace profile directly on Cloudflare Pages from static HTML, CSS, native ESM, 5 Pages Functions, and 4 D1 tables.**
 
-No React. No Vite or Webpack build. No client-side polling timers. Live Spotify updates push over a single WebSocket from a Cloudflare Durable Object (`DiscordGatewayDO`), Top 8 slots support people, links, timestamped YouTube embeds, X posts, LinkedIn profiles, audio URLs, and auto-filled starred GitHub repositories, and visitors leave comments gated by an admin drawer toggle.
+No React. No Vite or Webpack build. No client-side polling timers. Live Spotify status refreshes on page load, tab visibility, focus, and online events via a stateless Cloudflare Worker (`/sync`) backed by a 3-minute Cron Trigger, Top 8 slots support people, links, timestamped YouTube embeds, X posts, LinkedIn profiles, audio URLs, and auto-filled starred GitHub repositories, and visitors leave comments gated by an admin drawer toggle.
 
 ```http
 GET /api/profile
@@ -31,7 +31,7 @@ GET /api/profile
 }
 ```
 
-**What it still requires:** a Cloudflare account with Pages, D1, and Workers (Durable Objects plus a 1-minute Cron Trigger), a manually configured `ADMIN_KEY` secret for edits, and an active Discord Desktop session (or Last.fm credentials) for live Spotify detection because Spotify blocks `/v1/me/player/currently-playing` and `/v1/me/top/tracks` with HTTP `403` on free accounts.
+**What it still requires:** a Cloudflare account with Pages, D1, and Workers (plus a 3-minute Cron Trigger), a manually configured `ADMIN_KEY` secret for edits, and an active Discord session (or Last.fm credentials) for live Spotify detection because Spotify blocks `/v1/me/player/currently-playing` and `/v1/me/top/tracks` with HTTP `403` on free accounts.
 
 ---
 
@@ -39,9 +39,9 @@ GET /api/profile
 
 | Source | How it updates | When it falls back |
 | --- | --- | --- |
-| Discord Gateway Worker (`discord-sync-worker/src/index.js`) | `DiscordGatewayDO` holds a v10 WebSocket with `intents: 257` (`GUILDS` + `GUILD_PRESENCES`), tracks `op: 11` heartbeat ACKs, increments D1 `song_history` play counts per unique track, and broadcasts changes to `/ws` browser subscribers | When Discord emits `activities: []` (for example when Discord Web goes `idle`), D1 sets `song_source = 'top_fav'` and serves the highest-play-count track in `song_history` |
-| Optional Last.fm polling (`LASTFM_USER` + `LASTFM_API_KEY`) | Runs inside the 1-minute `scheduled()` cron trigger on `user.getrecenttracks` (`nowplaying="true"`), matches cached Spotify track URLs in `song_history` by title, and falls back to iTunes Search `previewUrl` audio | Ignored when either Last.fm secret is unset |
-| Spotify Web API (`functions/api/spotify.js`) | Calls `/me/player/currently-playing` and `/me/top/tracks` with edge caching (`max-age=15`) when `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` are set | Returns `source: "fallback"` on Spotify Free accounts (`403 Active premium subscription required`), leaving `renderSongPlayer()` in `public/app.js` to render D1 + WebSocket state |
+| Discord Gateway Worker (`discord-sync-worker/src/index.js`) | Stateless `/sync` endpoint (25s D1 cooldown) and `*/3 * * * *` Cron Trigger open a v10 WebSocket (`intents: 257`), read the target user's Spotify `sync_id` from `GUILD_CREATE`, increment D1 `song_history` play counts, and return updated `settings` without hitting Durable Object duration limits | When Discord emits `activities: []` (for example when Discord goes `idle`), D1 sets `song_source = 'top_fav'` and serves the highest-play-count track in `song_history` |
+| Optional Last.fm polling (`LASTFM_USER` + `LASTFM_API_KEY`) | Runs first inside `runSync()` on `user.getrecenttracks` (`nowplaying="true"`), matches cached Spotify track URLs in `song_history` by title, and falls back to iTunes Search `previewUrl` audio | Ignored when either Last.fm secret is unset |
+| Spotify Web API (`functions/api/spotify.js`) | Calls `/me/player/currently-playing` and `/me/top/tracks` with edge caching (`max-age=15`) when `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` are set | Returns `source: "fallback"` on Spotify Free accounts (`403 Active premium subscription required`), leaving `renderSongPlayer()` in `public/app.js` to render D1 + `/sync` state |
 
 ---
 
@@ -65,7 +65,7 @@ Open the **Admin** drawer from the top bar (`#admin-toggle-host`), paste `ADMIN_
 | `POST /api/admin` | `x-admin-key` | Runs `update_settings` (validated allowlist + URL/boolean checks), `upsert_top8` (slots 1-8), or `delete_top8` (`functions/api/admin.js`) |
 | `GET /api/github` | Public | Top starred non-fork repos for `settings.github_username`, edge-cached 15 minutes (`functions/api/github.js`) |
 | `GET /api/spotify` | Public | Spotify Web API `now_playing` or `top_fav` check; returns `source: "fallback"` when unconfigured or on non-Premium accounts (`functions/api/spotify.js`) |
-| `GET /ws` (Worker) | Public | Upgrades to WebSocket, sends current D1 song snapshot immediately, and pushes live track changes from `DiscordGatewayDO` (`discord-sync-worker/src/index.js`) |
+| `GET /sync` (Worker) | Public | Runs a 25s-debounced Discord Gateway or Last.fm sync in `discord-sync-worker/src/index.js` and returns updated D1 song settings JSON (`?force=1` bypasses cooldown) |
 
 ---
 
@@ -107,7 +107,7 @@ npx wrangler pages dev public --d1 DB=mypersonalspace --port 8788
 
 ### 4. Deploy Pages and Discord Sync Worker
 
-Point `connectSongEvents()` in `public/app.js` at your deployed Worker URL if different from `mypersonalspace-discord-sync.ngpiesco.workers.dev`, set secrets on both targets, and deploy:
+Point `syncSongNow()` in `public/app.js` at your deployed Worker URL if different from `mypersonalspace-discord-sync.ngpiesco.workers.dev`, set secrets on both targets, and deploy:
 
 ```bash
 printf '%s' 'replace-with-your-secret-key' | npx wrangler pages secret put ADMIN_KEY --project-name=my-myspace && \
@@ -129,7 +129,7 @@ Optional: set `LASTFM_USER` and `LASTFM_API_KEY` on `discord-sync-worker` via `w
 |-- public/                    # Static MySpace UI (index.html, app.js, styles.css, img/, ui/)
 |-- functions/api/             # Cloudflare Pages Functions (profile, wall, admin, github, spotify)
 |-- lib/api-helpers.js         # JSON responses, URL validation, SHA-256 timingSafeEqual auth
-|-- discord-sync-worker/       # Cloudflare Worker + DiscordGatewayDO + 1-min Cron Trigger
+|-- discord-sync-worker/       # Stateless Cloudflare Worker (/sync + 3-min Cron Trigger)
 |-- scripts/                   # Standalone Spotify OAuth helper and local Discord sync fallback
 |-- schema.sql                 # D1 DDL + default settings and Top 8 seed rows
 |-- wrangler.toml              # Pages project + D1 binding config

@@ -16,4 +16,4 @@ tag = "v1"
 new_sqlite_classes = ["DiscordGatewayDO"]
 
 [triggers]
-crons = ["*/1 * * * *"]
+crons = ["*/3 * * * *"]
