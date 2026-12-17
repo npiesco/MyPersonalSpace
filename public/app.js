@@ -255,13 +255,13 @@ function renderSongPlayer() {
       audio.hidden = false;
       songHint.textContent = isNow
         ? 'Live from Spotify Now Playing (+ 30s audio preview).'
-        : 'Spotify paused — showing #1 favorite track.';
+        : 'Showing #1 favorite track.';
     } else {
       audio.removeAttribute('src');
       audio.hidden = true;
       songHint.textContent = isNow
         ? 'Live from Spotify Now Playing.'
-        : 'Nothing playing on Spotify — showing #1 favorite track.';
+        : 'Showing #1 favorite track.';
     }
     return;
   }
@@ -293,15 +293,15 @@ function renderSongPlayer() {
     songHint.textContent = isSyncedNow
       ? 'Live from Spotify via Discord presence.'
       : isSyncedFav
-        ? 'Spotify paused — showing favorite track.'
+        ? 'Showing #1 favorite track (no live Spotify activity).'
         : '';
     return;
   }
 
-  // Fallback to D1 MP3 setting
+  // Fallback to D1 MP3 / audio preview setting
   update(songSourceBadgeHost, {
-    text: effectiveUrl ? 'MP3' : 'UNSET',
-    variant: 'neutral',
+    text: isSyncedNow ? '● NOW PLAYING' : effectiveUrl ? 'AUDIO' : 'UNSET',
+    variant: isSyncedNow ? 'success' : 'neutral',
   });
   songTitle.textContent = effectiveTitle || 'No profile song set';
   if (effectiveUrl && isSafeHttpUrl(effectiveUrl, { allowRelative: true })) {

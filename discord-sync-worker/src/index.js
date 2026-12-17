@@ -6,12 +6,26 @@ export class DiscordGatewayDO extends DurableObject {
     this.ws = null;
     this.seq = null;
     this.heartbeatMs = 41250;
-    this.lastKey = null;
+    this.lastKey = undefined;
     this.botUser = null;
     this.lastEventAt = null;
+    this.lastAckAt = null;
+    this.awaitingAck = false;
     this.lastError = null;
     this.lastActivities = [];
     this.connecting = false;
+  }
+
+  async getLastKey() {
+    if (this.lastKey === undefined) {
+      this.lastKey = (await this.ctx.storage.get('lastKey')) ?? null;
+    }
+    return this.lastKey;
+  }
+
+  async setLastKey(key) {
+    this.lastKey = key;
+    await this.ctx.storage.put('lastKey', key);
   }
 
   async ensureConnected() {
@@ -35,6 +49,7 @@ export class DiscordGatewayDO extends DurableObject {
 
       ws.accept();
       this.ws = ws;
+      this.awaitingAck = false;
       this.lastError = null;
 
       ws.addEventListener('message', (event) => {
@@ -64,10 +79,20 @@ export class DiscordGatewayDO extends DurableObject {
 
   async alarm() {
     if (this.ws && this.ws.readyState === 1) {
+      if (this.awaitingAck) {
+        try { this.ws.close(4000, 'Missed heartbeat ACK'); } catch {}
+        this.ws = null;
+        this.awaitingAck = false;
+        this.lastError = 'Missed heartbeat ACK';
+        await this.ensureConnected();
+        return;
+      }
       try {
+        this.awaitingAck = true;
         this.ws.send(JSON.stringify({ op: 1, d: this.seq }));
       } catch {
         this.ws = null;
+        this.awaitingAck = false;
       }
       await this.ctx.storage.setAlarm(Date.now() + this.heartbeatMs);
       return;
@@ -118,6 +143,13 @@ export class DiscordGatewayDO extends DurableObject {
       return;
     }
 
+    // HEARTBEAT ACK
+    if (payload.op === 11) {
+      this.awaitingAck = false;
+      this.lastAckAt = new Date().toISOString();
+      return;
+    }
+
     // RECONNECT / INVALID SESSION
     if (payload.op === 7 || payload.op === 9) {
       try {
@@ -159,11 +191,12 @@ export class DiscordGatewayDO extends DurableObject {
     }));
     const sp = activities.find((a) => a && a.type === 2 && a.name === 'Spotify' && a.sync_id);
 
+    const prevKey = await this.getLastKey();
     if (sp) {
       const title = [sp.details, sp.state].filter(Boolean).join(' — ') || 'Spotify Track';
       const url = `https://open.spotify.com/track/${sp.sync_id}`;
       const key = `now:${sp.sync_id}`;
-      if (key === this.lastKey) return;
+      if (key === prevKey) return;
 
       await this.env.DB.prepare(`
         INSERT INTO song_history (track_url, title, plays, last_played_at)
@@ -186,11 +219,11 @@ export class DiscordGatewayDO extends DurableObject {
       };
       await this.writeSettings(next);
       this.broadcast(next);
-      this.lastKey = key;
+      await this.setLastKey(key);
       return;
     }
 
-    if (this.lastKey === 'paused') return;
+    if (prevKey === 'paused') return;
 
     const topFav = await this.env.DB
       .prepare('SELECT track_url, title FROM song_history ORDER BY plays DESC, last_played_at DESC LIMIT 1')
@@ -209,7 +242,72 @@ export class DiscordGatewayDO extends DurableObject {
       await this.writeSettings(next);
       this.broadcast(next);
     }
-    this.lastKey = 'paused';
+    await this.setLastKey('paused');
+  }
+
+  async syncLastFm() {
+    if (!this.env.LASTFM_USER || !this.env.LASTFM_API_KEY) return;
+    try {
+      const u = new URL('https://ws.audioscrobbler.com/2.0/');
+      u.searchParams.set('method', 'user.getrecenttracks');
+      u.searchParams.set('user', this.env.LASTFM_USER);
+      u.searchParams.set('api_key', this.env.LASTFM_API_KEY);
+      u.searchParams.set('format', 'json');
+      u.searchParams.set('limit', '1');
+      const res = await fetch(u.toString());
+      if (!res.ok) return;
+      const data = await res.json();
+      const track = Array.isArray(data?.recenttracks?.track) ? data.recenttracks.track[0] : data?.recenttracks?.track;
+      const isNow = track?.['@attr']?.nowplaying === 'true';
+      if (!isNow) return;
+
+      const name = track?.name || '';
+      const artist = track?.artist?.['#text'] || '';
+      if (!name) return;
+      const title = artist ? `${name} — ${artist}` : name;
+      const key = `lfm:${title}`;
+      if (key === await this.getLastKey()) return;
+
+      let url = '';
+      const cached = await this.env.DB
+        .prepare("SELECT track_url FROM song_history WHERE title = ? AND track_url LIKE 'https://open.spotify.com/track/%' LIMIT 1")
+        .bind(title)
+        .first();
+      if (cached?.track_url) {
+        url = cached.track_url;
+      } else {
+        const itRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${name} ${artist}`)}&entity=song&limit=1`);
+        if (itRes.ok) {
+          const itData = await itRes.json().catch(() => null);
+          url = itData?.results?.[0]?.previewUrl || '';
+        }
+      }
+      if (!url) url = track?.url || '';
+      if (!url) return;
+
+      await this.env.DB.prepare(`
+        INSERT INTO song_history (track_url, title, plays, last_played_at)
+        VALUES (?, ?, 1, datetime('now'))
+        ON CONFLICT(track_url) DO UPDATE SET
+          title = excluded.title,
+          plays = song_history.plays + 1,
+          last_played_at = datetime('now')
+      `).bind(url, title).run();
+
+      const topFav = await this.env.DB
+        .prepare("SELECT track_url, title FROM song_history WHERE track_url LIKE 'https://open.spotify.com/track/%' ORDER BY plays DESC, last_played_at DESC LIMIT 1")
+        .first();
+
+      const next = {
+        song_title: title,
+        song_url: url,
+        song_source: 'now_playing',
+        ...(topFav ? { fav_song_title: topFav.title, fav_song_url: topFav.track_url } : {}),
+      };
+      await this.writeSettings(next);
+      this.broadcast(next);
+      await this.setLastKey(key);
+    } catch {}
   }
 
   async writeSettings(entries) {
@@ -240,6 +338,7 @@ export class DiscordGatewayDO extends DurableObject {
 
   async fetch(request) {
     await this.ensureConnected();
+    await this.syncLastFm();
 
     if (request.headers.get('Upgrade') === 'websocket') {
       const pair = new WebSocketPair();
@@ -256,8 +355,9 @@ export class DiscordGatewayDO extends DurableObject {
     return Response.json({
       connected: Boolean(this.ws && this.ws.readyState === 1),
       botUser: this.botUser,
-      lastKey: this.lastKey,
+      lastKey: await this.getLastKey(),
       lastEventAt: this.lastEventAt,
+      lastAckAt: this.lastAckAt,
       lastActivities: this.lastActivities,
       lastError: this.lastError,
       subscribers: this.ctx.getWebSockets().length,
