@@ -1,0 +1,322 @@
+@layer vanilla-ui.tokens {
+  /* Generated from the AA-enforcing factory in shared/theme.js. */
+  :root {
+    --vui-palette-surface: #fbfdff;
+    --vui-palette-surface-subtle: #f4f7fd;
+    --vui-palette-muted: #e9edf5;
+    --vui-palette-muted-foreground: #636a7a;
+    --vui-palette-text: #262e3d;
+    --vui-palette-border: #828793;
+    --vui-palette-brand: #2756d7;
+    --vui-palette-brand-foreground: #ecf2ff;
+    --vui-palette-inverse: #1e232c;
+    --vui-palette-inverse-foreground: #edf2fc;
+    --vui-palette-danger: #c13c36;
+    --vui-palette-danger-foreground: #ffedeb;
+    --vui-palette-danger-surface: #ffddd9;
+    --vui-palette-danger-surface-foreground: #7e302a;
+    --vui-palette-success: #007835;
+    --vui-palette-success-foreground: #e4f8e7;
+    --vui-palette-success-surface: #d1f0d6;
+    --vui-palette-success-surface-foreground: #0b5d2a;
+    --vui-palette-warning-surface: #ffeac7;
+    --vui-palette-warning-surface-foreground: #664700;
+    --vui-palette-highlight: #f8faff;
+    --vui-palette-thumb: #fbfdff;
+    --vui-palette-control-background: Field;
+    --vui-palette-control-foreground: FieldText;
+    --vui-palette-control-button-background: ButtonFace;
+    --vui-palette-control-button-foreground: ButtonText;
+    --vui-palette-control-accent: auto;
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: light;
+  }
+
+  :root[data-vui-theme="dark"] {
+    --vui-palette-surface: #171920;
+    --vui-palette-surface-subtle: #21242c;
+    --vui-palette-muted: #2a2e37;
+    --vui-palette-muted-foreground: #a4abbb;
+    --vui-palette-text: #e7ebf5;
+    --vui-palette-border: #727885;
+    --vui-palette-brand: #86a5ff;
+    --vui-palette-brand-foreground: #252933;
+    --vui-palette-inverse: #eceef3;
+    --vui-palette-inverse-foreground: #262930;
+    --vui-palette-danger: #f47c70;
+    --vui-palette-danger-foreground: #362321;
+    --vui-palette-danger-surface: #4d1f1b;
+    --vui-palette-danger-surface-foreground: #ffb5ac;
+    --vui-palette-success: #6fd087;
+    --vui-palette-success-foreground: #1e2d21;
+    --vui-palette-success-surface: #0e391b;
+    --vui-palette-success-surface-foreground: #9bdda8;
+    --vui-palette-warning-surface: #412e06;
+    --vui-palette-warning-surface-foreground: #edc47d;
+    --vui-palette-highlight: #383c45;
+    --vui-palette-thumb: #e7ebf5;
+    --vui-palette-control-background: var(--vui-surface);
+    --vui-palette-control-foreground: var(--vui-text);
+    --vui-palette-control-button-background: var(--vui-muted);
+    --vui-palette-control-button-foreground: var(--vui-text);
+    --vui-palette-control-accent: var(--vui-primary);
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: dark;
+  }
+
+  :root[data-vui-theme="midnight"] {
+    --vui-palette-surface: #181920;
+    --vui-palette-surface-subtle: #22242c;
+    --vui-palette-muted: #2b2d36;
+    --vui-palette-muted-foreground: #a7aaba;
+    --vui-palette-text: #e8eaf5;
+    --vui-palette-border: #747784;
+    --vui-palette-brand: #6d73ff;
+    --vui-palette-brand-foreground: #161928;
+    --vui-palette-inverse: #edeef3;
+    --vui-palette-inverse-foreground: #272830;
+    --vui-palette-danger: #f47c70;
+    --vui-palette-danger-foreground: #362321;
+    --vui-palette-danger-surface: #4d1f1b;
+    --vui-palette-danger-surface-foreground: #ffb5ac;
+    --vui-palette-success: #6fd087;
+    --vui-palette-success-foreground: #1e2d21;
+    --vui-palette-success-surface: #0e391b;
+    --vui-palette-success-surface-foreground: #9bdda8;
+    --vui-palette-warning-surface: #412e06;
+    --vui-palette-warning-surface-foreground: #edc47d;
+    --vui-palette-highlight: #393b45;
+    --vui-palette-thumb: #e8eaf5;
+    --vui-palette-control-background: var(--vui-surface);
+    --vui-palette-control-foreground: var(--vui-text);
+    --vui-palette-control-button-background: var(--vui-muted);
+    --vui-palette-control-button-foreground: var(--vui-text);
+    --vui-palette-control-accent: var(--vui-primary);
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: dark;
+  }
+
+  :root[data-vui-theme="forest"] {
+    --vui-palette-surface: #141b18;
+    --vui-palette-surface-subtle: #1e2722;
+    --vui-palette-muted: #26312b;
+    --vui-palette-muted-foreground: #9eb0a6;
+    --vui-palette-text: #e3eee8;
+    --vui-palette-border: #6c7c73;
+    --vui-palette-brand: #10b981;
+    --vui-palette-brand-foreground: #1f2c26;
+    --vui-palette-inverse: #eaf0ed;
+    --vui-palette-inverse-foreground: #232b27;
+    --vui-palette-danger: #f47c70;
+    --vui-palette-danger-foreground: #362321;
+    --vui-palette-danger-surface: #4d1f1b;
+    --vui-palette-danger-surface-foreground: #ffb5ac;
+    --vui-palette-success: #6fd087;
+    --vui-palette-success-foreground: #1e2d21;
+    --vui-palette-success-surface: #0e391b;
+    --vui-palette-success-surface-foreground: #9bdda8;
+    --vui-palette-warning-surface: #412e06;
+    --vui-palette-warning-surface-foreground: #edc47d;
+    --vui-palette-highlight: #343f39;
+    --vui-palette-thumb: #e3eee8;
+    --vui-palette-control-background: var(--vui-surface);
+    --vui-palette-control-foreground: var(--vui-text);
+    --vui-palette-control-button-background: var(--vui-muted);
+    --vui-palette-control-button-foreground: var(--vui-text);
+    --vui-palette-control-accent: var(--vui-primary);
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: dark;
+  }
+
+  :root[data-vui-theme="sandstone"] {
+    --vui-palette-surface: #fffcfa;
+    --vui-palette-surface-subtle: #fcf5f2;
+    --vui-palette-muted: #f4ebe6;
+    --vui-palette-muted-foreground: #78665d;
+    --vui-palette-text: #3a2920;
+    --vui-palette-border: #92847e;
+    --vui-palette-brand: #b45309;
+    --vui-palette-brand-foreground: #fff3ec;
+    --vui-palette-inverse: #2b201b;
+    --vui-palette-inverse-foreground: #faefe9;
+    --vui-palette-danger: #c13c36;
+    --vui-palette-danger-foreground: #ffedeb;
+    --vui-palette-danger-surface: #ffddd9;
+    --vui-palette-danger-surface-foreground: #7e302a;
+    --vui-palette-success: #007835;
+    --vui-palette-success-foreground: #e4f8e7;
+    --vui-palette-success-surface: #d1f0d6;
+    --vui-palette-success-surface-foreground: #0b5d2a;
+    --vui-palette-warning-surface: #ffeac7;
+    --vui-palette-warning-surface-foreground: #664700;
+    --vui-palette-highlight: #fef9f7;
+    --vui-palette-thumb: #fffcfa;
+    --vui-palette-control-background: Field;
+    --vui-palette-control-foreground: FieldText;
+    --vui-palette-control-button-background: ButtonFace;
+    --vui-palette-control-button-foreground: ButtonText;
+    --vui-palette-control-accent: auto;
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: light;
+  }
+
+  :root[data-vui-theme="orchid"] {
+    --vui-palette-surface: #fdfcff;
+    --vui-palette-surface-subtle: #f8f5fc;
+    --vui-palette-muted: #eeebf4;
+    --vui-palette-muted-foreground: #6e6778;
+    --vui-palette-text: #312a3a;
+    --vui-palette-border: #898591;
+    --vui-palette-brand: #9b47e8;
+    --vui-palette-brand-foreground: #fdfcff;
+    --vui-palette-inverse: #25212a;
+    --vui-palette-inverse-foreground: #f4f0fa;
+    --vui-palette-danger: #c13c36;
+    --vui-palette-danger-foreground: #ffedeb;
+    --vui-palette-danger-surface: #ffddd9;
+    --vui-palette-danger-surface-foreground: #7e302a;
+    --vui-palette-success: #007835;
+    --vui-palette-success-foreground: #e4f8e7;
+    --vui-palette-success-surface: #d1f0d6;
+    --vui-palette-success-surface-foreground: #0b5d2a;
+    --vui-palette-warning-surface: #ffeac7;
+    --vui-palette-warning-surface-foreground: #664700;
+    --vui-palette-highlight: #fbf9fe;
+    --vui-palette-thumb: #fdfcff;
+    --vui-palette-control-background: Field;
+    --vui-palette-control-foreground: FieldText;
+    --vui-palette-control-button-background: ButtonFace;
+    --vui-palette-control-button-foreground: ButtonText;
+    --vui-palette-control-accent: auto;
+    --vui-palette-pressed-foreground: var(--vui-text);
+    --vui-palette-radius: 0.375rem;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-vui-theme]) {
+      --vui-palette-surface: #171920;
+      --vui-palette-surface-subtle: #21242c;
+      --vui-palette-muted: #2a2e37;
+      --vui-palette-muted-foreground: #a4abbb;
+      --vui-palette-text: #e7ebf5;
+      --vui-palette-border: #727885;
+      --vui-palette-brand: #86a5ff;
+      --vui-palette-brand-foreground: #252933;
+      --vui-palette-inverse: #eceef3;
+      --vui-palette-inverse-foreground: #262930;
+      --vui-palette-danger: #f47c70;
+      --vui-palette-danger-foreground: #362321;
+      --vui-palette-danger-surface: #4d1f1b;
+      --vui-palette-danger-surface-foreground: #ffb5ac;
+      --vui-palette-success: #6fd087;
+      --vui-palette-success-foreground: #1e2d21;
+      --vui-palette-success-surface: #0e391b;
+      --vui-palette-success-surface-foreground: #9bdda8;
+      --vui-palette-warning-surface: #412e06;
+      --vui-palette-warning-surface-foreground: #edc47d;
+      --vui-palette-highlight: #383c45;
+      --vui-palette-thumb: #e7ebf5;
+      --vui-palette-control-background: var(--vui-surface);
+      --vui-palette-control-foreground: var(--vui-text);
+      --vui-palette-control-button-background: var(--vui-muted);
+      --vui-palette-control-button-foreground: var(--vui-text);
+      --vui-palette-control-accent: var(--vui-primary);
+      --vui-palette-pressed-foreground: var(--vui-text);
+      --vui-palette-radius: 0.375rem;
+      color-scheme: dark;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Semantic layer                                                      */
+  /*                                                                     */
+  /* Declared exactly once. Components only ever consume these names, so  */
+  /* each theme reaches every component without redeclaring them. Each    */
+  /* semantic token reads from the primitive layer and never from another */
+  /* semantic token, keeping consumer overrides local.                   */
+  /* ------------------------------------------------------------------ */
+  :root {
+    --vui-accordion-background: var(--vui-palette-surface-subtle);
+    --vui-accordion-body-background: var(--vui-palette-surface);
+    --vui-accordion-body-color: var(--vui-palette-text);
+    --vui-accordion-color: var(--vui-palette-text);
+    --vui-border: var(--vui-palette-border);
+    --vui-button-background: var(--vui-palette-brand);
+    --vui-button-border: transparent;
+    --vui-button-color: var(--vui-palette-brand-foreground);
+    --vui-control-background: var(--vui-palette-control-background);
+    --vui-control-foreground: var(--vui-palette-control-foreground);
+    --vui-control-button-background: var(--vui-palette-control-button-background);
+    --vui-control-button-foreground: var(--vui-palette-control-button-foreground);
+    --vui-control-accent: var(--vui-palette-control-accent);
+    --vui-danger: var(--vui-palette-danger);
+    --vui-danger-foreground: var(--vui-palette-danger-foreground);
+    --vui-danger-surface: var(--vui-palette-danger-surface);
+    --vui-danger-surface-foreground: var(--vui-palette-danger-surface-foreground);
+    --vui-focus: var(--vui-palette-brand);
+    --vui-inverse: var(--vui-palette-inverse);
+    --vui-inverse-foreground: var(--vui-palette-inverse-foreground);
+    --vui-link: var(--vui-palette-brand);
+    --vui-muted: var(--vui-palette-muted);
+    --vui-muted-foreground: var(--vui-palette-muted-foreground);
+    --vui-primary: var(--vui-palette-brand);
+    --vui-primary-foreground: var(--vui-palette-brand-foreground);
+    --vui-radius: var(--vui-palette-radius);
+    --vui-success: var(--vui-palette-success);
+    --vui-success-foreground: var(--vui-palette-success-foreground);
+    --vui-success-surface: var(--vui-palette-success-surface);
+    --vui-success-surface-foreground: var(--vui-palette-success-surface-foreground);
+    --vui-skeleton-highlight: var(--vui-palette-highlight);
+    --vui-surface: var(--vui-palette-surface);
+    --vui-text: var(--vui-palette-text);
+    --vui-toggle-pressed-hover-color: var(--vui-palette-pressed-foreground);
+    --vui-switch-thumb-background: var(--vui-palette-thumb);
+    --vui-warning-surface: var(--vui-palette-warning-surface);
+    --vui-warning-surface-foreground: var(--vui-palette-warning-surface-foreground);
+  }
+
+  :where(
+    [class^="vui-"],
+    [class*=" vui-"]
+  ):focus-visible,
+  :where(
+    [class^="vui-"],
+    [class*=" vui-"]
+  ) :where(
+    a[href],
+    button,
+    input,
+    select,
+    textarea,
+    [tabindex]
+  ):focus-visible {
+    outline: 0.125rem solid var(--vui-focus);
+    outline-offset: 0.125rem;
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      [class^="vui-"],
+      [class*=" vui-"]
+    ):focus-visible,
+    :where(
+      [class^="vui-"],
+      [class*=" vui-"]
+    ) :where(
+      a[href],
+      button,
+      input,
+      select,
+      textarea,
+      [tabindex]
+    ):focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+}

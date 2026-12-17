@@ -1,0 +1,50 @@
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS top_eight (
+  slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 8),
+  type TEXT NOT NULL CHECK (type IN ('person', 'link', 'youtube', 'x', 'linkedin', 'audio')),
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  image_url TEXT DEFAULT '',
+  note TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS song_history (
+  track_url TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  plays INTEGER NOT NULL DEFAULT 1,
+  last_played_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Default profile settings
+INSERT OR IGNORE INTO settings (key, value) VALUES
+  ('display_name', 'Your Name'),
+  ('tagline', '"Online Now!"'),
+  ('mood', 'coding 🎧'),
+  ('bio', 'Welcome to my corner of the internet. Check out my Top 8 and leave a comment on the wall.'),
+  ('avatar_url', '/img/avatar.jpg'),
+  ('song_title', 'Never Gonna Give You Up — Rick Astley'),
+  ('song_url', 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT'),
+  ('song_source', 'top_fav'),
+  ('fav_song_title', 'Never Gonna Give You Up — Rick Astley'),
+  ('fav_song_url', 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT'),
+  ('comments_enabled', 'true'),
+  ('github_username', 'npiesco'),
+  ('github_auto_top8', 'true');
+
+-- Example Top 8 slots (edit live from the Admin drawer)
+INSERT OR IGNORE INTO top_eight (slot, type, title, url, image_url, note) VALUES
+  (1, 'person', 'Tom', 'https://example.com', 'https://placehold.co/120x120/336699/ffffff?text=Tom', 'First friend'),
+  (2, 'youtube', 'Favorite Video', 'https://www.youtube.com/watch?v=C_lgwedINx8&t=64s', '', 'Gohan Transforms into a Super Saiyan 2 (1:04)'),
+  (3, 'link', 'My GitHub', 'https://github.com/npiesco', 'https://avatars.githubusercontent.com/u/129314002?v=4', 'Code & projects'),
+  (5, 'link', 'iScope Solutions', 'https://www.iscopesolutions.net/', '/img/iscope.png', 'Web-based portfolio in desktop operating system form');

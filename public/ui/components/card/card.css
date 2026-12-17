@@ -1,0 +1,6 @@
+.vui-card { display: block; padding: 1.25rem; color: var(--vui-text); background: var(--vui-surface); border: 1px solid var(--vui-border); border-radius: var(--vui-radius); text-decoration: none; }
+.vui-card-header { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; }
+.vui-card-eyebrow { color: var(--vui-primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.vui-card h3 { margin: 0.4rem 0; }
+.vui-card-body { margin: 1em 0; }
+.vui-card-meta { color: var(--vui-muted-foreground); }

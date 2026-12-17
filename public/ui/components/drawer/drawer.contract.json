@@ -1,0 +1,43 @@
+{
+  "id": "drawer",
+  "name": "Drawer",
+  "description": "A focus-managed bottom drawer for quick actions and mobile tasks.",
+  "category": "overlay",
+  "revision": "bef942b2deb56a4524e453562e0a2594ec3bd373c2f2a2d30c26d55658cbbbd2",
+  "props": [
+    {
+      "name": "body",
+      "type": "string | Node | ((document: Document) => Node)",
+      "description": "Drawer body content. A string renders as text; a node or factory is hosted so the drawer can carry composed markup.",
+      "runtimeType": "string",
+      "default": "Use a drawer for quick actions that rise from the bottom edge."
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "Visible component title.",
+      "runtimeType": "string",
+      "default": "Quick actions"
+    }
+  ],
+  "methods": [
+    "open",
+    "close",
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "dialog",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [
+      {
+        "name": "body",
+        "prop": "body"
+      }
+    ],
+    "state": "uncontrolled"
+  }
+}

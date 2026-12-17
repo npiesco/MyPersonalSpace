@@ -1,0 +1,5 @@
+.vui-badge { display: inline-flex; padding: 0.25rem 0.55rem; font-size: 0.75rem; font-weight: 700; border: 1px solid currentcolor; border-radius: 999px; }
+.vui-badge.is-neutral { color: var(--vui-text); }
+.vui-badge.is-success { color: var(--vui-success-surface-foreground); background: var(--vui-success-surface); }
+.vui-badge.is-warning { color: var(--vui-warning-surface-foreground); background: var(--vui-warning-surface); }
+.vui-badge.is-danger { color: var(--vui-danger-surface-foreground); background: var(--vui-danger-surface); }

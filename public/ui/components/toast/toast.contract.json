@@ -1,0 +1,44 @@
+{
+  "id": "toast",
+  "name": "Toast",
+  "description": "Stackable dismissible live notifications.",
+  "category": "feedback",
+  "revision": "c2d31b57ba79242a861263c1957143541dd8b454a17f457d0ab19fde58917429",
+  "props": [
+    {
+      "name": "durationMs",
+      "type": "number",
+      "description": "Display duration in milliseconds.",
+      "runtimeType": "number",
+      "default": 5000
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "description": "Message displayed by the component.",
+      "runtimeType": "string",
+      "default": "Notification"
+    },
+    {
+      "name": "triggerLabel",
+      "type": "string",
+      "description": "Visible label for the trigger control.",
+      "runtimeType": "string",
+      "default": "Show toast"
+    }
+  ],
+  "methods": [
+    "show",
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "status",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

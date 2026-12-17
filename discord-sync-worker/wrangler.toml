@@ -1,0 +1,19 @@
+name = "mypersonalspace-discord-sync"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mypersonalspace"
+database_id = "5c4b59b8-b089-456f-8922-0908ff10e02d"
+
+[[durable_objects.bindings]]
+name = "GATEWAY"
+class_name = "DiscordGatewayDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DiscordGatewayDO"]
+
+[triggers]
+crons = ["*/1 * * * *"]

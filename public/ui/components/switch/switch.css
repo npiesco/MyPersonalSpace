@@ -1,0 +1,9 @@
+.vui-switch { display: inline-flex; gap: 0.6rem; align-items: center; padding: 0; color: var(--vui-text); background: transparent; border: 0; cursor: pointer; }
+.vui-switch-input { position: absolute; width: 1px; height: 1px; margin: -1px; opacity: 0; }
+.vui-switch-thumb { position: relative; width: 2.5rem; height: 1.35rem; background: var(--vui-border); border-radius: 999px; }
+.vui-switch-thumb::after { position: absolute; top: 0.18rem; left: 0.18rem; width: 0.99rem; height: 0.99rem; background: var(--vui-switch-thumb-background); border-radius: 50%; content: ""; transition: transform 0.15s ease; }
+.vui-switch[aria-checked="true"] .vui-switch-thumb { background: var(--vui-primary); }
+.vui-switch[aria-invalid="true"] .vui-switch-thumb { outline: 0.125rem solid var(--vui-danger); }
+.vui-switch-feedback { display: block; margin-top: 0.25rem; color: var(--vui-danger); }
+.vui-switch-state { display: block; margin-top: 0.25rem; color: var(--vui-muted-foreground); font-size: 0.875rem; }
+.vui-switch[aria-checked="true"] .vui-switch-thumb::after { background: var(--vui-primary-foreground); transform: translateX(1.15rem); }

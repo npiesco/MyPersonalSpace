@@ -1,0 +1,787 @@
+import { mount, update } from '/ui/runtime.js';
+import { avatarDefinition } from '/ui/components/avatar/avatar.js';
+import { badgeDefinition } from '/ui/components/badge/badge.js';
+import { buttonDefinition } from '/ui/components/button/button.js';
+import { cardDefinition } from '/ui/components/card/card.js';
+import { drawerDefinition } from '/ui/components/drawer/drawer.js';
+import { switchDefinition } from '/ui/components/switch/switch.js';
+import { toastDefinition } from '/ui/components/toast/toast.js';
+
+const $ = (sel) => document.querySelector(sel);
+
+const state = {
+  settings: {},
+  top8: [],
+  githubRepos: [],
+  spotify: null,
+  comments: [],
+};
+
+function getAdminKey() {
+  return sessionStorage.getItem('mypersonalspace_admin_key') || '';
+}
+
+function setAdminKey(key) {
+  if (key) sessionStorage.setItem('mypersonalspace_admin_key', key);
+  else sessionStorage.removeItem('mypersonalspace_admin_key');
+}
+
+function isSafeHttpUrl(value, { allowRelative = false } = {}) {
+  if (!value) return false;
+  if (allowRelative && value.startsWith('/') && !value.startsWith('//')) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'className') node.className = v;
+    else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, String(v));
+  }
+  for (const child of children) {
+    if (child == null) continue;
+    node.append(typeof child === 'string' ? document.createTextNode(child) : child);
+  }
+  return node;
+}
+
+function parseYouTubeStart(raw) {
+  if (!raw) return 0;
+  if (/^\d+s?$/.test(raw)) return Number.parseInt(raw, 10) || 0;
+  const m = raw.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  if (!m) return 0;
+  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+}
+
+function extractYouTubeEmbed(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    let id = '';
+    if (u.hostname.includes('youtu.be')) id = u.pathname.slice(1);
+    else if (u.pathname.startsWith('/shorts/')) id = u.pathname.split('/')[2];
+    else if (u.pathname.startsWith('/embed/')) id = u.pathname.split('/')[2];
+    else id = u.searchParams.get('v') || '';
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
+    const start = parseYouTubeStart(u.searchParams.get('start') || u.searchParams.get('t') || '');
+    return { id, start };
+  } catch {
+    return null;
+  }
+}
+
+let twitterScriptLoaded = false;
+function ensureTwitterWidgets() {
+  if (twitterScriptLoaded) {
+    window.twttr?.widgets?.load();
+    return;
+  }
+  twitterScriptLoaded = true;
+  const s = document.createElement('script');
+  s.src = 'https://platform.twitter.com/widgets.js';
+  s.async = true;
+  document.body.appendChild(s);
+}
+
+// --- MOUNT VANILLA UI SINGLETONS ---
+
+const toastHost = $('#toast-host');
+const toastInstance = mount(toastDefinition, toastHost, {
+  durationMs: 4000,
+  message: 'Ready',
+  triggerLabel: 'Notifications',
+});
+
+function showToast(message, durationMs = 4000) {
+  toastInstance.update({ message, durationMs });
+  toastInstance.show();
+}
+
+const avatarHost = $('#profile-avatar-host');
+mount(avatarDefinition, avatarHost, {
+  alt: 'Profile avatar',
+  fallback: 'ME',
+  src: '',
+});
+
+const onlineBadgeHost = $('#online-badge-host');
+mount(badgeDefinition, onlineBadgeHost, {
+  text: '● ONLINE NOW',
+  variant: 'success',
+});
+
+const songSourceBadgeHost = $('#song-source-badge-host');
+mount(badgeDefinition, songSourceBadgeHost, {
+  text: 'MP3',
+  variant: 'neutral',
+});
+
+const top8CountHost = $('#top8-count-host');
+mount(badgeDefinition, top8CountHost, {
+  text: '0 / 8',
+  variant: 'neutral',
+});
+
+const commentsStateBadgeHost = $('#comments-state-badge-host');
+mount(badgeDefinition, commentsStateBadgeHost, {
+  text: 'Open',
+  variant: 'success',
+});
+
+const commentCountHost = $('#comment-count-host');
+mount(badgeDefinition, commentCountHost, {
+  text: '0',
+  variant: 'neutral',
+});
+
+// Admin Drawer + Switches inside drawer body
+const adminDrawerBody = $('#admin-drawer-body');
+const adminDrawerHost = $('#admin-drawer-host');
+const adminDrawer = mount(drawerDefinition, adminDrawerHost, {
+  title: 'Admin Controls',
+  body: adminDrawerBody,
+});
+
+const commentsSwitchHost = $('#comments-switch-host');
+mount(switchDefinition, commentsSwitchHost, {
+  checked: true,
+  disabled: false,
+  label: 'Allow visitor comments',
+  name: 'comments_enabled',
+  value: 'true',
+});
+
+const githubAutoSwitchHost = $('#github-auto-switch-host');
+mount(switchDefinition, githubAutoSwitchHost, {
+  checked: true,
+  disabled: false,
+  label: 'Auto-fill slot #4 with top starred GitHub repo',
+  name: 'github_auto_top8',
+  value: 'true',
+});
+
+// Vanilla UI Buttons
+const adminToggleHost = $('#admin-toggle-host');
+mount(buttonDefinition, adminToggleHost, { label: 'Admin', disabled: false });
+adminToggleHost.addEventListener('vui:button-click', () => {
+  $('#admin-key-input').value = getAdminKey();
+  adminDrawer.open();
+});
+
+const commentSubmitHost = $('#comment-submit-host');
+mount(buttonDefinition, commentSubmitHost, { label: 'Post Comment', disabled: false });
+commentSubmitHost.addEventListener('vui:button-click', () => {
+  $('#comment-form').requestSubmit();
+});
+
+const saveSettingsHost = $('#save-settings-host');
+mount(buttonDefinition, saveSettingsHost, { label: 'Save Profile Settings', disabled: false });
+saveSettingsHost.addEventListener('vui:button-click', () => {
+  $('#settings-form').requestSubmit();
+});
+
+const saveTop8Host = $('#save-top8-host');
+mount(buttonDefinition, saveTop8Host, { label: 'Save Slot', disabled: false });
+saveTop8Host.addEventListener('vui:button-click', () => {
+  $('#top8-form').requestSubmit();
+});
+
+const clearTop8Host = $('#clear-top8-host');
+mount(buttonDefinition, clearTop8Host, { label: 'Clear Slot', disabled: false });
+clearTop8Host.addEventListener('vui:button-click', async () => {
+  const slot = Number($('#top8-form').elements.slot.value);
+  try {
+    await adminPost({ action: 'delete_top8', slot });
+    showToast(`Cleared Top 8 slot #${slot}`);
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+// --- RENDERERS ---
+
+function extractSpotifyEmbed(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (!u.hostname.endsWith('spotify.com')) return null;
+    const parts = u.pathname.split('/').filter(Boolean);
+    const kindIdx = parts.findIndex((p) => p === 'track' || p === 'playlist' || p === 'album');
+    if (kindIdx === -1) return null;
+    const kind = parts[kindIdx];
+    const id = parts[kindIdx + 1];
+    return /^[a-zA-Z0-9]{10,40}$/.test(id || '') ? { kind, id } : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderSongPlayer() {
+  const s = state.settings;
+  const sp = state.spotify;
+  const audio = $('#profile-audio');
+  const spotifyWrap = $('#spotify-player-wrap');
+  const songTitle = $('#song-title');
+  const songHint = $('#song-hint');
+
+  spotifyWrap.replaceChildren();
+  spotifyWrap.hidden = true;
+
+  if (sp?.configured && sp.track && /^[a-zA-Z0-9]{10,40}$/.test(sp.track.id)) {
+    const t = sp.track;
+    const isNow = sp.source === 'now_playing';
+    update(songSourceBadgeHost, {
+      text: isNow ? '● NOW PLAYING' : '★ TOP FAV',
+      variant: isNow ? 'success' : 'warning',
+    });
+    songTitle.textContent = `${t.title} — ${t.artist}`;
+
+    const embed = el('iframe', {
+      className: 'spotify-embed',
+      src: `https://open.spotify.com/embed/track/${t.id}?utm_source=generator`,
+      title: `${t.title} — ${t.artist}`,
+      allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
+      loading: 'lazy',
+    });
+    spotifyWrap.append(embed);
+    spotifyWrap.hidden = false;
+
+    if (t.preview_url && isSafeHttpUrl(t.preview_url)) {
+      if (audio.getAttribute('src') !== t.preview_url) audio.src = t.preview_url;
+      audio.hidden = false;
+      songHint.textContent = isNow
+        ? 'Live from Spotify Now Playing (+ 30s audio preview).'
+        : 'Spotify paused — showing #1 favorite track.';
+    } else {
+      audio.removeAttribute('src');
+      audio.hidden = true;
+      songHint.textContent = isNow
+        ? 'Live from Spotify Now Playing.'
+        : 'Nothing playing on Spotify — showing #1 favorite track.';
+    }
+    return;
+  }
+
+  // Manual Spotify track/playlist/album URL from D1 song_url (or synced by discord-spotify-sync)
+  const effectiveUrl = s.song_url || s.fav_song_url || '';
+  const effectiveTitle = s.song_title || s.fav_song_title || '';
+  const isSyncedNow = s.song_source === 'now_playing';
+  const isSyncedFav = s.song_source === 'top_fav';
+
+  const manualSpotify = effectiveUrl ? extractSpotifyEmbed(effectiveUrl) : null;
+  if (manualSpotify) {
+    update(songSourceBadgeHost, {
+      text: isSyncedNow ? '● NOW PLAYING' : isSyncedFav ? '★ TOP FAV' : 'SPOTIFY',
+      variant: isSyncedNow ? 'success' : isSyncedFav ? 'warning' : 'success',
+    });
+    songTitle.textContent = effectiveTitle || 'Spotify Embed';
+    const embed = el('iframe', {
+      className: 'spotify-embed',
+      src: `https://open.spotify.com/embed/${manualSpotify.kind}/${manualSpotify.id}?utm_source=generator`,
+      title: effectiveTitle || 'Spotify player',
+      allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture',
+      loading: 'lazy',
+    });
+    spotifyWrap.append(embed);
+    spotifyWrap.hidden = false;
+    audio.removeAttribute('src');
+    audio.hidden = true;
+    songHint.textContent = isSyncedNow
+      ? 'Live from Spotify via Discord presence.'
+      : isSyncedFav
+        ? 'Spotify paused — showing favorite track.'
+        : '';
+    return;
+  }
+
+  // Fallback to D1 MP3 setting
+  update(songSourceBadgeHost, {
+    text: effectiveUrl ? 'MP3' : 'UNSET',
+    variant: 'neutral',
+  });
+  songTitle.textContent = effectiveTitle || 'No profile song set';
+  if (effectiveUrl && isSafeHttpUrl(effectiveUrl, { allowRelative: true })) {
+    if (audio.getAttribute('src') !== effectiveUrl) audio.src = effectiveUrl;
+    audio.hidden = false;
+    songHint.textContent = 'Press play to listen.';
+  } else {
+    audio.removeAttribute('src');
+    audio.hidden = true;
+    songHint.textContent = 'Paste a Spotify track/playlist URL or MP3 URL in Admin Controls.';
+  }
+}
+
+function renderProfile() {
+  const s = state.settings;
+  const displayName = s.display_name || 'MyPersonalSpace';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'ME';
+
+  $('#display-name').textContent = displayName;
+  $('#tagline').textContent = s.tagline || '';
+  $('#mood').textContent = s.mood || '';
+  $('#bio').textContent = s.bio || '';
+
+  const avatarSrc = isSafeHttpUrl(s.avatar_url, { allowRelative: true })
+    ? s.avatar_url
+    : '/img/avatar.jpg';
+  update(avatarHost, {
+    alt: displayName,
+    fallback: initials,
+    src: avatarSrc,
+  });
+
+  renderSongPlayer();
+
+  // Comments & GitHub auto-fill toggles
+  const commentsEnabled = s.comments_enabled === 'true';
+  $('#comment-form').hidden = !commentsEnabled;
+  $('#comments-closed-msg').hidden = commentsEnabled;
+  update(commentsStateBadgeHost, {
+    text: commentsEnabled ? 'Open' : 'Off',
+    variant: commentsEnabled ? 'success' : 'warning',
+  });
+  update(commentsSwitchHost, { checked: commentsEnabled });
+
+  const githubAuto = s.github_auto_top8 !== 'false';
+  update(githubAutoSwitchHost, { checked: githubAuto });
+
+  // Sync admin profile form inputs
+  const form = $('#settings-form');
+  for (const field of ['display_name', 'tagline', 'mood', 'bio', 'avatar_url', 'github_username', 'song_title', 'song_url', 'fav_song_title', 'fav_song_url']) {
+    if (form.elements[field]) form.elements[field].value = s[field] || '';
+  }
+}
+
+function badgeVariantForType(type) {
+  switch (type) {
+    case 'youtube': return 'danger';
+    case 'audio': return 'success';
+    case 'x':
+    case 'linkedin': return 'warning';
+    default: return 'neutral';
+  }
+}
+
+function buildTop8CardBody(item) {
+  const frag = document.createDocumentFragment();
+  const safeUrl = isSafeHttpUrl(item.url, { allowRelative: item.type === 'audio' }) ? item.url : null;
+  const safeImg = isSafeHttpUrl(item.image_url, { allowRelative: true }) ? item.image_url : null;
+
+  if (item.type === 'github') {
+    const owner = encodeURIComponent(item.owner || 'npiesco');
+    const repo = encodeURIComponent(item.title || '');
+    const ogImg = `https://opengraph.githubassets.com/1/${owner}/${repo}`;
+    const thumb = el('img', { className: 'top8-thumb wide', src: ogImg, alt: item.title, loading: 'lazy' });
+    frag.append(safeUrl
+      ? el('a', { href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, thumb)
+      : thumb);
+    if (item.description) {
+      frag.append(el('p', { className: 'github-desc' }, item.description));
+    }
+    if (safeUrl) {
+      frag.append(el('a', {
+        className: 'top8-link',
+        href: safeUrl,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      }, 'View on GitHub ↗'));
+    }
+    return frag;
+  }
+
+  if (item.type === 'youtube') {
+    const yt = safeUrl ? extractYouTubeEmbed(safeUrl) : null;
+    if (yt) {
+      const embedUrl = yt.start > 0
+        ? `https://www.youtube-nocookie.com/embed/${yt.id}?start=${yt.start}`
+        : `https://www.youtube-nocookie.com/embed/${yt.id}`;
+      frag.append(el('iframe', {
+        className: 'top8-embed',
+        src: embedUrl,
+        title: item.title,
+        loading: 'lazy',
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture',
+        allowfullscreen: '',
+      }));
+    }
+  } else if (item.type === 'audio' && safeUrl) {
+    frag.append(el('audio', {
+      className: 'top8-audio',
+      controls: '',
+      preload: 'none',
+      src: safeUrl,
+    }));
+  } else if (item.type === 'x' && safeUrl) {
+    frag.append(el('blockquote', {
+      className: 'twitter-tweet',
+      'data-dnt': 'true',
+    }, el('a', { href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, 'View X post')));
+  } else if (item.type === 'linkedin' && safeUrl) {
+    if (safeUrl.includes('linkedin.com/embed/feed/update/')) {
+      frag.append(el('iframe', {
+        className: 'top8-embed',
+        src: safeUrl,
+        title: item.title,
+        loading: 'lazy',
+        sandbox: 'allow-scripts allow-same-origin allow-popups',
+      }));
+    } else {
+      const card = el('div', { className: 'linkedin-card' },
+        el('span', { className: 'linkedin-card-label' }, 'LinkedIn Post'),
+        safeImg ? el('img', { className: 'top8-thumb', src: safeImg, alt: item.title, loading: 'lazy' }) : null,
+        el('a', { className: 'top8-link', href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, 'View on LinkedIn ↗'),
+      );
+      frag.append(card);
+    }
+  } else if (safeImg) {
+    const thumb = el('img', { className: 'top8-thumb', src: safeImg, alt: item.title, loading: 'lazy' });
+    frag.append(safeUrl
+      ? el('a', { href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, thumb)
+      : thumb);
+  }
+
+  if (safeUrl && item.type !== 'linkedin') {
+    frag.append(el('a', {
+      className: 'top8-link',
+      href: safeUrl,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+    }, 'Open link ↗'));
+  }
+
+  return frag;
+}
+
+function mergedTop8Items() {
+  const bySlot = new Map();
+  for (const item of state.top8) {
+    bySlot.set(item.slot, item);
+  }
+
+  const githubAuto = state.settings.github_auto_top8 !== 'false';
+  if (githubAuto && state.githubRepos.length && !bySlot.has(4)) {
+    const repo = state.githubRepos[0];
+    bySlot.set(4, {
+      slot: 4,
+      type: 'github',
+      owner: state.settings.github_username || 'npiesco',
+      title: repo.name,
+      url: repo.url,
+      description: repo.description,
+      stars: repo.stars,
+      note: repo.language || 'GitHub Repo',
+      auto: true,
+    });
+  }
+
+  return [...bySlot.values()].sort((a, b) => a.slot - b.slot);
+}
+
+function renderTop8() {
+  const grid = $('#top8-grid');
+  grid.replaceChildren();
+  const items = mergedTop8Items();
+  update(top8CountHost, { text: `${items.length} / 8`, variant: 'neutral' });
+
+  if (!items.length) {
+    grid.append(el('p', { className: 'muted' }, 'No Top 8 items yet. Open Admin to add up to 8!'));
+    return;
+  }
+
+  let hasX = false;
+  for (const item of items) {
+    if (item.type === 'x') hasX = true;
+    const host = el('div', { className: 'top8-card-host' });
+    grid.append(host);
+
+    const isGithub = item.type === 'github';
+    mount(cardDefinition, host, {
+      eyebrow: isGithub ? `Slot #${item.slot} • GitHub` : `Slot #${item.slot}`,
+      badge: isGithub
+        ? { text: `★ ${item.stars}`, variant: 'warning' }
+        : { text: item.type.toUpperCase(), variant: badgeVariantForType(item.type) },
+      title: item.title,
+      body: buildTop8CardBody(item),
+      meta: item.note || '',
+    });
+  }
+  if (hasX) ensureTwitterWidgets();
+}
+
+function renderComments() {
+  const list = $('#comments-list');
+  list.replaceChildren();
+  update(commentCountHost, { text: String(state.comments.length), variant: 'neutral' });
+
+  if (!state.comments.length) {
+    list.append(el('p', { className: 'muted' }, 'No comments yet. Be the first!'));
+    return;
+  }
+
+  const hasAdminKey = Boolean(getAdminKey());
+
+  for (const c of state.comments) {
+    const delHost = hasAdminKey
+      ? el('div', { className: 'danger-btn-host comment-delete-host' })
+      : null;
+
+    const row = el('article', { className: 'comment-item' },
+      el('div', { className: 'comment-author' }, c.author),
+      el('div', { className: 'comment-content' },
+        el('div', { className: 'comment-meta' },
+          el('span', {}, c.created_at),
+          delHost,
+        ),
+        el('p', { className: 'comment-body' }, c.body),
+      ),
+    );
+    list.append(row);
+
+    if (delHost) {
+      mount(buttonDefinition, delHost, { label: 'Delete', disabled: false });
+      delHost.addEventListener('vui:button-click', () => deleteComment(c.id));
+    }
+  }
+}
+
+// --- API CALLS ---
+
+async function loadAll() {
+  const [profRes, ghRes, spRes] = await Promise.all([
+    fetch('/api/profile'),
+    fetch('/api/github').catch(() => null),
+    fetch('/api/spotify').catch(() => null),
+  ]);
+  if (!profRes.ok) throw new Error('Failed to load profile');
+
+  const data = await profRes.json();
+  state.settings = data.settings || {};
+  state.top8 = data.top8 || [];
+  state.comments = data.comments || [];
+
+  if (ghRes && ghRes.ok) {
+    const ghData = await ghRes.json().catch(() => ({}));
+    state.githubRepos = ghData.repos || [];
+  } else {
+    state.githubRepos = [];
+  }
+
+  if (spRes && spRes.ok) {
+    state.spotify = await spRes.json().catch(() => null);
+  } else {
+    state.spotify = null;
+  }
+
+  renderProfile();
+  renderTop8();
+  renderComments();
+  syncTop8EditorFromSlot(Number($('#top8-form').elements.slot.value));
+}
+
+async function deleteComment(id) {
+  const res = await fetch(`/api/wall?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { 'x-admin-key': getAdminKey() },
+  });
+  if (!res.ok) {
+    showToast('Delete failed (check Admin Key)');
+    return;
+  }
+  showToast('Comment deleted');
+  await loadAll();
+}
+
+async function adminPost(payload) {
+  const key = getAdminKey();
+  if (!key) throw new Error('Enter your Admin Key first');
+  const res = await fetch('/api/admin', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-admin-key': key,
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function syncTop8EditorFromSlot(slot) {
+  const existing = state.top8.find((x) => x.slot === slot);
+  const f = $('#top8-form').elements;
+  f.type.value = existing?.type || 'link';
+  f.title.value = existing?.title || '';
+  f.url.value = existing?.url || '';
+  f.image_url.value = existing?.image_url || '';
+  f.note.value = existing?.note || '';
+}
+
+// --- EVENT LISTENERS ---
+
+$('#admin-key-input').addEventListener('input', (e) => {
+  setAdminKey(e.target.value.trim());
+  renderComments();
+});
+
+commentsSwitchHost.addEventListener('vui:switch-change', async (e) => {
+  const nextChecked = Boolean(e.detail?.checked);
+  try {
+    await adminPost({
+      action: 'update_settings',
+      settings: { comments_enabled: nextChecked ? 'true' : 'false' },
+    });
+    showToast(nextChecked ? 'Comments turned ON' : 'Comments turned OFF');
+    await loadAll();
+  } catch (err) {
+    update(commentsSwitchHost, { checked: state.settings.comments_enabled === 'true' });
+    showToast(err.message);
+  }
+});
+
+githubAutoSwitchHost.addEventListener('vui:switch-change', async (e) => {
+  const nextChecked = Boolean(e.detail?.checked);
+  try {
+    await adminPost({
+      action: 'update_settings',
+      settings: { github_auto_top8: nextChecked ? 'true' : 'false' },
+    });
+    showToast(nextChecked ? 'GitHub Top 8 auto-fill ON' : 'GitHub Top 8 auto-fill OFF');
+    await loadAll();
+  } catch (err) {
+    update(githubAutoSwitchHost, { checked: state.settings.github_auto_top8 !== 'false' });
+    showToast(err.message);
+  }
+});
+
+$('#comment-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  update(commentSubmitHost, { disabled: true, label: 'Posting...' });
+  try {
+    const res = await fetch('/api/wall', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        author: form.elements.author.value,
+        body: form.elements.body.value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not post comment');
+    form.reset();
+    showToast('Comment posted to wall!');
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(commentSubmitHost, { disabled: false, label: 'Post Comment' });
+  }
+});
+
+$('#settings-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  update(saveSettingsHost, { disabled: true, label: 'Saving...' });
+  try {
+    await adminPost({
+      action: 'update_settings',
+      settings: {
+        display_name: f.display_name.value,
+        tagline: f.tagline.value,
+        mood: f.mood.value,
+        bio: f.bio.value,
+        avatar_url: f.avatar_url.value,
+        github_username: f.github_username.value,
+        song_title: f.song_title.value,
+        song_url: f.song_url.value,
+        fav_song_title: f.fav_song_title.value,
+        fav_song_url: f.fav_song_url.value,
+      },
+    });
+    showToast('Profile settings saved!');
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(saveSettingsHost, { disabled: false, label: 'Save Profile Settings' });
+  }
+});
+
+$('#top8-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  update(saveTop8Host, { disabled: true, label: 'Saving...' });
+  try {
+    await adminPost({
+      action: 'upsert_top8',
+      slot: Number(f.slot.value),
+      type: f.type.value,
+      title: f.title.value,
+      url: f.url.value,
+      image_url: f.image_url.value,
+      note: f.note.value,
+    });
+    showToast(`Saved Top 8 slot #${f.slot.value}!`);
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(saveTop8Host, { disabled: false, label: 'Save Slot' });
+  }
+});
+
+$('#top8-form').elements.slot.addEventListener('change', (e) => {
+  syncTop8EditorFromSlot(Number(e.target.value));
+});
+
+loadAll().catch((err) => {
+  $('#bio').textContent = `Error loading profile: ${err.message}`;
+  showToast(`Failed to load profile: ${err.message}`);
+});
+
+// Event-based live Profile Song push over WebSocket (no timers/polling)
+let songSocket = null;
+function connectSongEvents() {
+  if (songSocket && (songSocket.readyState === WebSocket.OPEN || songSocket.readyState === WebSocket.CONNECTING)) {
+    return;
+  }
+  try {
+    const ws = new WebSocket('wss://mypersonalspace-discord-sync.ngpiesco.workers.dev/ws');
+    songSocket = ws;
+    ws.addEventListener('message', (event) => {
+      try {
+        const next = JSON.parse(String(event.data));
+        const prev = state.settings;
+        if (
+          next.song_url !== prev.song_url ||
+          next.song_title !== prev.song_title ||
+          next.song_source !== prev.song_source ||
+          next.fav_song_url !== prev.fav_song_url ||
+          next.fav_song_title !== prev.fav_song_title
+        ) {
+          state.settings = { ...prev, ...next };
+          renderSongPlayer();
+        }
+      } catch {}
+    });
+    ws.addEventListener('close', () => {
+      if (songSocket === ws) songSocket = null;
+    });
+  } catch {}
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) connectSongEvents();
+});
+window.addEventListener('online', connectSongEvents);
+connectSongEvents();

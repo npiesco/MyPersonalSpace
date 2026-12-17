@@ -1,0 +1,41 @@
+{
+  "id": "button",
+  "name": "Button",
+  "description": "An interactive button that emits a typed activation event.",
+  "category": "basic",
+  "revision": "a5b1ce56801c2cb0c7b6c18d22dcc4ba5b68ae970028da720c328f367937bb18",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Whether the button accepts interaction.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Visible button label.",
+      "runtimeType": "string",
+      "default": "Click Me"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:button-click"
+  ],
+  "eventDetails": {
+    "vui:button-click": "{ label: string }"
+  },
+  "quality": {
+    "accessibilityPattern": "button",
+    "form": "native",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "stateless"
+  }
+}

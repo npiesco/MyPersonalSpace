@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-vui-theme="mypersonalspace">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyPersonalSpace</title>
+  <link rel="stylesheet" href="/ui/styles/tokens.css" />
+  <link rel="stylesheet" href="/ui/styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">My<span>Personal</span>Space</a>
+      <nav class="nav-links">
+        <a href="#top8">Top 8</a>
+        <a href="#wall">Wall</a>
+        <div id="admin-toggle-host"></div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-grid">
+    <!-- LEFT COLUMN -->
+    <aside class="left-col">
+      <section class="box profile-card">
+        <h1 id="display-name">Loading...</h1>
+        <div class="profile-hero">
+          <div id="profile-avatar-host" class="profile-avatar-host"></div>
+          <div class="profile-meta">
+            <p id="tagline" class="tagline"></p>
+            <div id="online-badge-host"></div>
+            <p class="mood-line"><strong>Mood:</strong> <span id="mood"></span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROFILE MUSIC PLAYER -->
+      <section class="box player-box">
+        <div class="box-header blue">
+          <span>Profile Song</span>
+          <div id="song-source-badge-host"></div>
+        </div>
+        <div class="box-body stack">
+          <div id="song-title" class="song-title">No song set</div>
+          <div id="spotify-player-wrap" hidden></div>
+          <audio id="profile-audio" controls preload="metadata"></audio>
+          <p id="song-hint" class="muted"></p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT COLUMN -->
+    <section class="right-col">
+      <section class="box">
+        <div class="box-header orange">About Me</div>
+        <div class="box-body">
+          <p id="bio" class="bio-text"></p>
+        </div>
+      </section>
+
+      <section id="top8" class="box">
+        <div class="box-header orange">
+          <span>My Top 8</span>
+          <div id="top8-count-host"></div>
+        </div>
+        <div class="box-body">
+          <div id="top8-grid" class="top8-grid"></div>
+        </div>
+      </section>
+
+      <section id="wall" class="box">
+        <div class="box-header orange">
+          <span>Friends' Comments</span>
+          <div class="header-badges">
+            <div id="comments-state-badge-host"></div>
+            <div id="comment-count-host"></div>
+          </div>
+        </div>
+        <div class="box-body stack">
+          <form id="comment-form" class="comment-form stack">
+            <input name="author" maxlength="40" placeholder="Your name" required />
+            <textarea name="body" maxlength="500" rows="3" placeholder="Leave a comment on the wall..." required></textarea>
+            <div id="comment-submit-host"></div>
+          </form>
+          <p id="comments-closed-msg" class="muted" hidden>Comments are currently turned off.</p>
+          <div id="comments-list" class="comments-list"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ADMIN DRAWER (Vanilla UI drawer) -->
+  <div id="admin-drawer-host"></div>
+  <div hidden>
+    <div id="admin-drawer-body" class="stack admin-drawer-body">
+      <label>
+        Admin Key (stored in sessionStorage only)
+        <input id="admin-key-input" type="password" placeholder="Paste ADMIN_KEY" autocomplete="off" />
+      </label>
+
+      <hr class="divider" />
+      <div class="switch-row stack">
+        <div id="comments-switch-host"></div>
+        <div id="github-auto-switch-host"></div>
+      </div>
+
+      <hr class="divider" />
+      <h3>Profile, GitHub &amp; Song</h3>
+      <form id="settings-form" class="stack">
+        <label>Display Name <input name="display_name" /></label>
+        <label>Tagline <input name="tagline" /></label>
+        <label>Mood <input name="mood" /></label>
+        <label>Bio <textarea name="bio" rows="3"></textarea></label>
+        <label>Avatar URL <input name="avatar_url" placeholder="https://... or /img.jpg" /></label>
+        <label>GitHub Username (Top 8 slot #4) <input name="github_username" placeholder="npiesco" /></label>
+        <label>Song Title <input name="song_title" /></label>
+        <label>Song MP3 or Spotify URL <input name="song_url" placeholder="https://open.spotify.com/track/... or /audio/track.mp3" /></label>
+        <label>Favorite Fallback Song Title <input name="fav_song_title" placeholder="Used when Discord/Spotify stops playing" /></label>
+        <label>Favorite Fallback URL <input name="fav_song_url" placeholder="https://open.spotify.com/track/... or /audio/track.mp3" /></label>
+        <div id="save-settings-host"></div>
+      </form>
+
+      <hr class="divider" />
+      <h3>Edit Top 8 Slot</h3>
+      <form id="top8-form" class="stack">
+        <label>
+          Slot (1–8)
+          <select name="slot">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+            <option value="5">5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option>
+          </select>
+        </label>
+        <label>
+          Type
+          <select name="type">
+            <option value="person">Person</option>
+            <option value="link">Link</option>
+            <option value="youtube">YouTube Video</option>
+            <option value="x">X (Twitter) Post</option>
+            <option value="linkedin">LinkedIn Post</option>
+            <option value="audio">Song / Audio</option>
+          </select>
+        </label>
+        <label>Title <input name="title" required /></label>
+        <label>URL (or LinkedIn embed URL) <input name="url" required /></label>
+        <label>Thumbnail Image URL (optional) <input name="image_url" /></label>
+        <label>Short Note (optional) <input name="note" /></label>
+        <div class="row">
+          <div id="save-top8-host"></div>
+          <div id="clear-top8-host" class="danger-btn-host"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST HOST (Vanilla UI toast) -->
+  <div id="toast-host"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

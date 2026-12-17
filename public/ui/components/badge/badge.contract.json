@@ -1,0 +1,36 @@
+{
+  "id": "badge",
+  "name": "Badge",
+  "description": "A compact semantic status label.",
+  "category": "feedback",
+  "revision": "084a4894af897dd8970a51493461dcd1960aa12bef244affff715c2633c93d74",
+  "props": [
+    {
+      "name": "text",
+      "type": "string",
+      "description": "Visible text content.",
+      "runtimeType": "string",
+      "default": "Badge"
+    },
+    {
+      "name": "variant",
+      "type": "string",
+      "description": "Visual or semantic variant.",
+      "runtimeType": "string",
+      "default": "neutral"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "status",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "stateless"
+  }
+}

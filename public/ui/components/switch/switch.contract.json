@@ -1,0 +1,76 @@
+{
+  "id": "switch",
+  "name": "Switch",
+  "description": "A keyboard-accessible binary switch.",
+  "category": "form",
+  "revision": "35c9eb8ea7310ad20233935f2c07ce0661ad61b0f45ad6f6273c841b50d0b4cb",
+  "props": [
+    {
+      "name": "checked",
+      "type": "boolean",
+      "description": "Current checked state.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Whether interaction is disabled.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "description": "Identifier of an associated form element.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Visible component label.",
+      "runtimeType": "string",
+      "default": "Switch"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "Name used for native form submission.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "description": "Whether the associated field is required.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "description": "Current component value.",
+      "runtimeType": "string",
+      "default": "on"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:switch-change"
+  ],
+  "eventDetails": {
+    "vui:switch-change": "{ checked: boolean; value: string }"
+  },
+  "quality": {
+    "accessibilityPattern": "switch",
+    "form": "composite",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

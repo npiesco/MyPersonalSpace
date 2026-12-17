@@ -1,0 +1,6 @@
+.dev.vars
+.discord-sync.env
+.wrangler/
+node_modules/
+.vanilla-ui-recovered-*/
+cli.mjs

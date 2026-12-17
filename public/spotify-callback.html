@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-vui-theme="mypersonalspace">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spotify OAuth Callback — MyPersonalSpace</title>
+  <link rel="stylesheet" href="/ui/styles/tokens.css" />
+  <link rel="stylesheet" href="/ui/styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main style="max-width: 640px; margin: 40px auto; padding: 16px;">
+    <section class="box">
+      <div class="box-header blue">Spotify OAuth Callback — MyPersonalSpace</div>
+      <div class="box-body stack">
+        <p id="status-msg" class="muted">Reading authorization response...</p>
+        <label>
+          Authorization Code (paste this into scripts/spotify-auth.mjs)
+          <input id="code-box" readonly />
+        </label>
+        <div id="copy-btn-host"></div>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { mount } from '/ui/runtime.js';
+    import { buttonDefinition } from '/ui/components/button/button.js';
+
+    const params = new URLSearchParams(location.search);
+    const err = params.get('error');
+    const code = params.get('code') || '';
+    const status = document.querySelector('#status-msg');
+    const codeBox = document.querySelector('#code-box');
+
+    if (err) {
+      status.textContent = `Spotify returned an error: ${err}`;
+    } else if (!code) {
+      status.textContent = 'No authorization code found in URL.';
+    } else {
+      status.textContent = 'Authorization succeeded! Copy the code below (or the full page URL) and paste it into your terminal.';
+      codeBox.value = code;
+    }
+
+    const host = document.querySelector('#copy-btn-host');
+    mount(buttonDefinition, host, { label: 'Copy Code', disabled: !code });
+    host.addEventListener('vui:button-click', async () => {
+      if (!code) return;
+      await navigator.clipboard.writeText(code);
+      status.textContent = 'Copied authorization code to clipboard!';
+    });
+  </script>
+</body>
+</html>

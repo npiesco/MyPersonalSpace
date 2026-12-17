@@ -1,0 +1,8 @@
+name = "my-myspace"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mypersonalspace"
+database_id = "5c4b59b8-b089-456f-8922-0908ff10e02d"

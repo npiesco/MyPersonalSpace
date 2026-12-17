@@ -1,0 +1,9 @@
+@import "./styles/tokens.css" layer(vanilla-ui);
+@import "./styles/icons.css" layer(vanilla-ui);
+@import "./components/avatar/avatar.css" layer(vanilla-ui);
+@import "./components/badge/badge.css" layer(vanilla-ui);
+@import "./components/button/button.css" layer(vanilla-ui);
+@import "./components/card/card.css" layer(vanilla-ui);
+@import "./components/drawer/drawer.css" layer(vanilla-ui);
+@import "./components/switch/switch.css" layer(vanilla-ui);
+@import "./components/toast/toast.css" layer(vanilla-ui);

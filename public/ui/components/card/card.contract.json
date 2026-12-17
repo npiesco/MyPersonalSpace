@@ -1,0 +1,69 @@
+{
+  "id": "card",
+  "name": "Card",
+  "description": "A semantic content container.",
+  "category": "content",
+  "revision": "31f5cd974d0b00d09195a68cbbde6db722275c142b989137be1c942f758f9078",
+  "props": [
+    {
+      "name": "badge",
+      "type": "{ text: string; variant: string } | null",
+      "description": "Optional badge displayed by the component.",
+      "runtimeType": "null",
+      "default": null
+    },
+    {
+      "name": "body",
+      "type": "string | Node | ((document: Document) => Node)",
+      "description": "Primary body content.",
+      "runtimeType": "string",
+      "default": "Card content"
+    },
+    {
+      "name": "eyebrow",
+      "type": "string",
+      "description": "Optional short label above the title.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "href",
+      "type": "string",
+      "description": "Navigation target URL.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "meta",
+      "type": "string",
+      "description": "Optional supporting metadata text.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "description": "Visible component title.",
+      "runtimeType": "string",
+      "default": "Card"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "group",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [
+      {
+        "name": "body",
+        "prop": "body"
+      }
+    ],
+    "state": "stateless"
+  }
+}

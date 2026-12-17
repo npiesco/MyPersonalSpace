@@ -1,0 +1,43 @@
+{
+  "id": "avatar",
+  "name": "Avatar",
+  "description": "An image avatar with a reliable text fallback.",
+  "category": "content",
+  "revision": "e2285ee6828f01f4f54949912d293c74daa11f51a32abb439069fe47b5000e5d",
+  "props": [
+    {
+      "name": "alt",
+      "type": "string",
+      "description": "Accessible alternative text.",
+      "runtimeType": "string",
+      "default": "Avatar"
+    },
+    {
+      "name": "fallback",
+      "type": "string",
+      "description": "Fallback text displayed when primary content is unavailable.",
+      "runtimeType": "string",
+      "default": "UI"
+    },
+    {
+      "name": "src",
+      "type": "string",
+      "description": "Source URL for the displayed media.",
+      "runtimeType": "string",
+      "default": ""
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "image",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "stateless"
+  }
+}
