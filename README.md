@@ -16,7 +16,7 @@ Personal "link in bio" pages all look identical, lock your profile behind someon
 
 **MyPersonalSpace puts a 2006 MySpace profile directly on Cloudflare Pages from static HTML, CSS, native ESM, 5 Pages Functions, and 4 D1 tables.**
 
-No React. No Vite or Webpack build. No client-side polling timers. Live Spotify status refreshes on page load, tab visibility, focus, and online events via a stateless Cloudflare Worker (`/sync`) backed by a 3-minute Cron Trigger, Top 8 slots support people, links, timestamped YouTube embeds, X posts, LinkedIn profiles, audio URLs, and auto-filled starred GitHub repositories, and visitors leave comments gated by an admin drawer toggle.
+No React. No Vite or Webpack build. No client-side polling timers or cron jobs. Live Spotify status refreshes on page load, tab visibility, focus, and online events via a stateless Cloudflare Worker (`/sync`), Top 8 slots support people, links, timestamped YouTube embeds, X posts, LinkedIn profiles, audio URLs, and auto-filled starred GitHub repositories, and visitors leave comments gated by an admin drawer toggle.
 
 ```http
 GET /api/profile
@@ -31,7 +31,7 @@ GET /api/profile
 }
 ```
 
-**What it still requires:** a Cloudflare account with Pages, D1, and Workers (plus a 3-minute Cron Trigger), a manually configured `ADMIN_KEY` secret for edits, and an active Discord session (or Last.fm credentials) for live Spotify detection because Spotify blocks `/v1/me/player/currently-playing` and `/v1/me/top/tracks` with HTTP `403` on free accounts.
+**What it still requires:** a Cloudflare account with Pages, D1, and Workers, a manually configured `ADMIN_KEY` secret for edits, and an active Discord session (or Last.fm credentials) for live Spotify detection because Spotify blocks `/v1/me/player/currently-playing` and `/v1/me/top/tracks` with HTTP `403` on free accounts.
 
 ---
 
@@ -39,8 +39,8 @@ GET /api/profile
 
 | Source | How it updates | When it falls back |
 | --- | --- | --- |
-| Discord Gateway Worker (`discord-sync-worker/src/index.js`) | Stateless `/sync` endpoint (25s D1 cooldown) and `*/3 * * * *` Cron Trigger open a v10 WebSocket (`intents: 257`), read the target user's Spotify `sync_id` from `GUILD_CREATE`, increment D1 `song_history` play counts, and return updated `settings` without hitting Durable Object duration limits | When Discord emits `activities: []` (for example when Discord goes `idle`), D1 sets `song_source = 'top_fav'` and serves the highest-play-count track in `song_history` |
-| Optional Last.fm polling (`LASTFM_USER` + `LASTFM_API_KEY`) | Runs first inside `runSync()` on `user.getrecenttracks` (`nowplaying="true"`), matches cached Spotify track URLs in `song_history` by title, and falls back to iTunes Search `previewUrl` audio | Ignored when either Last.fm secret is unset |
+| Discord Gateway Worker (`discord-sync-worker/src/index.js`) | On-demand stateless `/sync` endpoint (25s D1 cooldown, triggered on page load/focus/visibility/online) opens a v10 WebSocket (`intents: 257`), reads the target user's Spotify `sync_id` from `GUILD_CREATE`, increments D1 `song_history` play counts, and returns updated `settings` | When Discord emits `activities: []` (for example when Discord goes `idle`), D1 sets `song_source = 'top_fav'` and serves the highest-play-count track in `song_history` |
+| Optional Last.fm lookup (`LASTFM_USER` + `LASTFM_API_KEY`) | Runs first inside `runSync()` on `user.getrecenttracks` (`nowplaying="true"`), matches cached Spotify track URLs in `song_history` by title, and falls back to iTunes Search `previewUrl` audio | Ignored when either Last.fm secret is unset |
 | Spotify Web API (`functions/api/spotify.js`) | Calls `/me/player/currently-playing` and `/me/top/tracks` with edge caching (`max-age=15`) when `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `SPOTIFY_REFRESH_TOKEN` are set | Returns `source: "fallback"` on Spotify Free accounts (`403 Active premium subscription required`), leaving `renderSongPlayer()` in `public/app.js` to render D1 + `/sync` state |
 
 ---
@@ -129,7 +129,7 @@ Optional: set `LASTFM_USER` and `LASTFM_API_KEY` on `discord-sync-worker` via `w
 |-- public/                    # Static MySpace UI (index.html, app.js, styles.css, img/, ui/)
 |-- functions/api/             # Cloudflare Pages Functions (profile, wall, admin, github, spotify)
 |-- lib/api-helpers.js         # JSON responses, URL validation, SHA-256 timingSafeEqual auth
-|-- discord-sync-worker/       # Stateless Cloudflare Worker (/sync + 3-min Cron Trigger)
+|-- discord-sync-worker/       # Stateless Cloudflare Worker (/sync on-demand snapshot)
 |-- scripts/                   # Standalone Spotify OAuth helper and local Discord sync fallback
 |-- schema.sql                 # D1 DDL + default settings and Top 8 seed rows
 |-- wrangler.toml              # Pages project + D1 binding config

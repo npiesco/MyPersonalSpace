@@ -304,12 +304,8 @@ export default {
 
     const settings = await readSongSettings(env);
     return jsonCors({
-      mode: 'stateless-cron-plus-sync',
+      mode: 'on-demand-sync',
       settings,
     });
-  },
-
-  async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runSync(env, { minCooldownMs: 0 }));
   },
 };
