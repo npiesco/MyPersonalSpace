@@ -525,9 +525,10 @@ function buildTop8CardBody(item) {
     } else {
       const isProfile = safeUrl.includes('/in/');
       const thumbSrc = safeImg || '/img/linkedin.svg';
+      const thumb = el('img', { className: 'top8-thumb', src: thumbSrc, alt: item.title, loading: 'lazy' });
       const card = el('div', { className: 'linkedin-card' },
         el('span', { className: 'linkedin-card-label' }, isProfile ? 'LinkedIn Profile' : 'LinkedIn Post'),
-        el('img', { className: 'top8-thumb', src: thumbSrc, alt: item.title, loading: 'lazy' }),
+        el('a', { href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, thumb),
         el('a', { className: 'top8-link', href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, 'View on LinkedIn ↗'),
       );
       frag.append(card);
