@@ -76,9 +76,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
 
 -- Example Top 8 slots (edit live from the Admin drawer)
 INSERT OR IGNORE INTO top_eight (slot, type, title, url, image_url, note) VALUES
-  (1, 'person', 'Tom', 'https://example.com', 'https://placehold.co/120x120/336699/ffffff?text=Tom', 'First friend'),
+  (1, 'person', 'Nicholas G. Piesco', 'https://my-myspace-4t4.pages.dev', '/img/avatar.jpg', 'Your first friend'),
   (2, 'youtube', 'Favorite Video', 'https://www.youtube.com/watch?v=C_lgwedINx8&t=64s', '', 'Gohan Transforms into a Super Saiyan 2 (1:04)'),
   (3, 'link', 'My GitHub', 'https://github.com/npiesco', 'https://avatars.githubusercontent.com/u/129314002?v=4', 'Code & projects'),
-  (5, 'link', 'iScope Solutions', 'https://www.iscopesolutions.net/', '/img/iscope.png', 'Web-based portfolio in desktop operating system form'),
+  (5, 'link', 'Orsino', 'https://npiesco.github.io/orsino/', '/img/orsino.png', 'One sharded Raft engine for history, state and live watch'),
   (6, 'link', 'Vanilla UI', 'https://npiesco.github.io/vanilla-ui/', '/img/vanilla-ui.png', 'Framework-independent Vanilla UI component library'),
-  (7, 'link', 'Orsino', 'https://npiesco.github.io/orsino/', '/img/orsino.png', 'One sharded Raft engine for history, state and live watch');
+  (8, 'link', 'iScope Solutions', 'https://www.iscopesolutions.net/', '/img/iscope.png', 'Web-based portfolio in desktop operating system form');
