@@ -231,10 +231,37 @@ mount(switchDefinition, githubAutoSwitchHost, {
   value: 'true',
 });
 
+// Mobile navigation hamburger menu
+const navMenuToggle = $('#nav-menu-toggle');
+const primaryNav = $('#primary-nav');
+
+function closeMobileNav() {
+  if (!navMenuToggle || !primaryNav) return;
+  primaryNav.classList.remove('is-open');
+  navMenuToggle.setAttribute('aria-expanded', 'false');
+}
+
+if (navMenuToggle && primaryNav) {
+  navMenuToggle.addEventListener('click', () => {
+    const isOpen = primaryNav.classList.toggle('is-open');
+    navMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  });
+  primaryNav.addEventListener('click', (e) => {
+    if (e.target.closest('a')) closeMobileNav();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileNav();
+  });
+  window.matchMedia('(min-width: 781px)').addEventListener('change', (e) => {
+    if (e.matches) closeMobileNav();
+  });
+}
+
 // Vanilla UI Buttons
 const adminToggleHost = $('#admin-toggle-host');
 mount(buttonDefinition, adminToggleHost, { label: 'Admin', disabled: false });
 adminToggleHost.addEventListener('vui:button-click', () => {
+  closeMobileNav();
   $('#admin-key-input').value = getAdminKey();
   renderAdminStatus();
   if (canAdmin()) loadAdminUsers();
@@ -663,7 +690,10 @@ function renderAuthUI() {
     const acctBtnHost = el('div');
     navHost.append(acctBtnHost);
     mount(buttonDefinition, acctBtnHost, { label: 'Account', disabled: false });
-    acctBtnHost.addEventListener('vui:button-click', () => authDrawer.open());
+    acctBtnHost.addEventListener('vui:button-click', () => {
+      closeMobileNav();
+      authDrawer.open();
+    });
 
     $('#account-signed-in').hidden = false;
     $('#account-forms').hidden = true;
@@ -672,7 +702,10 @@ function renderAuthUI() {
     const signInBtnHost = el('div');
     navHost.append(signInBtnHost);
     mount(buttonDefinition, signInBtnHost, { label: 'Sign In', disabled: false });
-    signInBtnHost.addEventListener('vui:button-click', () => authDrawer.open());
+    signInBtnHost.addEventListener('vui:button-click', () => {
+      closeMobileNav();
+      authDrawer.open();
+    });
 
     $('#account-signed-in').hidden = true;
     $('#account-forms').hidden = false;

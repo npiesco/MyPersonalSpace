@@ -12,7 +12,19 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/">My<span>Personal</span>Space</a>
-      <nav class="nav-links">
+      <button
+        type="button"
+        id="nav-menu-toggle"
+        class="nav-menu-toggle"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+        aria-label="Toggle navigation menu"
+      >
+        <span class="hamburger-icon" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+      </button>
+      <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
         <a href="#top8">Top 8</a>
         <a href="#wall">Wall</a>
         <div id="auth-nav-host" class="auth-nav-host"></div>

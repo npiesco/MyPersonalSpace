@@ -78,6 +78,35 @@ a { color: var(--ms-navy); }
 
 .brand span { color: var(--ms-orange-bg); }
 
+.nav-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--ms-blue);
+  border-radius: 2px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.hamburger-icon {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 18px;
+}
+
+.hamburger-icon span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: #fff;
+  border-radius: 1px;
+}
+
 .nav-links {
   display: flex;
   gap: 14px;
@@ -128,6 +157,42 @@ a { color: var(--ms-navy); }
 }
 
 @media (max-width: 780px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+  }
+
+  .nav-menu-toggle {
+    display: inline-flex;
+  }
+
+  .nav-links {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+
+  .nav-links.is-open {
+    display: flex;
+  }
+
+  .nav-links a {
+    padding: 4px 0;
+  }
+
+  .auth-nav-host {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  #admin-toggle-host,
+  #admin-toggle-host .vui-button {
+    width: 100%;
+  }
+
   .page-grid { grid-template-columns: 1fr; }
 }
 
