@@ -175,6 +175,12 @@ mount(badgeDefinition, commentCountHost, {
   variant: 'neutral',
 });
 
+const vanillaUiBadgeHost = $('#vanilla-ui-badge-host');
+mount(badgeDefinition, vanillaUiBadgeHost, {
+  text: 'Built with Vanilla UI',
+  variant: 'neutral',
+});
+
 // Account Drawer + Buttons
 const authDrawerBody = $('#auth-drawer-body');
 const authDrawerHost = $('#auth-drawer-host');

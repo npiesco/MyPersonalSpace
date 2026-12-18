@@ -56,7 +56,7 @@ User accounts, roles, wall threads, and profile state live in **Cloudflare D1** 
 - **Top 8 slot types (`schema.sql`)**: `person`, `link`, `youtube` (parses `t=` / `start=` parameters into `youtube-nocookie.com/embed/...`), `x` (loads `platform.twitter.com/widgets.js`), `linkedin`, and `audio` (relative `/...` or `http(s)` audio).
 - **GitHub Slot #4 auto-fill (`functions/api/github.js`)**: Fetches owner non-fork repositories sorted by stars for `settings.github_username` (`Cache-Control: s-maxage=900`). If `api.github.com` returns `403` or `429` from shared Cloudflare egress IPs, it falls back to parsing `github.com/<user>?tab=repositories&type=source`.
 - **Keyset cursor pagination (`lib/wall-queries.js`)**: `GET /api/profile` and `GET /api/wall` paginate root comment threads by `c.id < cursor` (`ORDER BY c.id DESC`) and batch-fetch replies and reaction counts for the active page's root ID range. Page sizes are `5`, `10`, `15` (default), `25`, `50`, `100`, `500`, and `1000`, saved in `localStorage`.
-- **Bio links and Vanilla UI (`public/ui/`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`. UI controls use 7 local ESM HTML-adapter components (`avatar`, `badge`, `button`, `card`, `drawer`, `switch`, `toast`) from [Vanilla UI](https://npiesco.github.io/vanilla-ui/) (MIT, [Nicholas Piesco](https://github.com/npiesco)) with a custom `#003399` light theme (`data-vui-theme="mypersonalspace"`) generated into `vanilla-ui.json`.
+- **Bio links and theme (`public/ui/`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`; UI styling applies a custom `#003399` light theme (`data-vui-theme="mypersonalspace"`) over the pinned component manifest in `vanilla-ui.json`.
 
 ---
 
@@ -156,3 +156,9 @@ Optional: set `LASTFM_USER` and `LASTFM_API_KEY` on `discord-sync-worker` via `w
 |-- wrangler.toml              # Pages project + D1 binding config
 `-- vanilla-ui.json            # Vanilla UI theme + pinned component manifest
 ```
+
+---
+
+## Credits
+
+- **[Vanilla UI](https://npiesco.github.io/vanilla-ui/)** (MIT, [Nicholas Piesco](https://github.com/npiesco)) - powers the UI controls (`avatar`, `badge`, `button`, `card`, `drawer`, `switch`, `toast`) as local zero-framework ESM modules in `public/ui/`.
