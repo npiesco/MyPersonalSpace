@@ -76,7 +76,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
 
 -- Example Top 8 slots (edit live from the Admin drawer)
 INSERT OR IGNORE INTO top_eight (slot, type, title, url, image_url, note) VALUES
-  (1, 'linkedin', 'Nicholas G. Piesco', 'https://www.linkedin.com/in/nicholas-g-piesco-7aba7b106/', '/img/avatar.jpg', 'Connect on LinkedIn'),
+  (1, 'linkedin', 'Nicholas G. Piesco', 'https://www.linkedin.com/in/nicholas-g-piesco-7aba7b106/', '/img/linkedin.svg', 'Connect on LinkedIn'),
   (3, 'link', 'My GitHub', 'https://github.com/npiesco', 'https://avatars.githubusercontent.com/u/129314002?v=4', 'Code & projects'),
   (5, 'link', 'Orsino', 'https://npiesco.github.io/orsino/', '/img/orsino.png', 'One sharded Raft engine for history, state and live watch'),
   (6, 'link', 'Vanilla UI', 'https://npiesco.github.io/vanilla-ui/', '/img/vanilla-ui.png', 'Framework-independent Vanilla UI component library'),

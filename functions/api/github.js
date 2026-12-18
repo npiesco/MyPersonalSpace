@@ -16,7 +16,7 @@ function parseGithubHtml(html, username) {
     const name = b.match(/itemprop="name codeRepository"[^>]*>\s*([^<\s]+)/)?.[1]?.trim() || '';
     const descRaw = b.match(/itemprop="description"[^>]*>([\s\S]*?)<\/p>/)?.[1]?.replace(/<[^>]+>/g, '').trim() || '';
     const lang = b.match(/itemprop="programmingLanguage"[^>]*>([^<]+)</)?.[1]?.trim() || '';
-    const starsRaw = b.match(/href="\/[^"]+\/stargazers"[^>]*>[\s\S]*?<\/svg>\s*([0-9,]+)/)?.[1] || '0';
+    const starsRaw = b.match(/(?:aria-label="star"|class="[^"]*octicon-star[^"]*"|href="\/[^"]+\/stargazers")[\s\S]*?<\/svg>\s*([0-9,]+)/)?.[1] || '0';
     return {
       name,
       url: `https://github.com/${encodeURIComponent(username)}/${encodeURIComponent(name)}`,
@@ -28,24 +28,15 @@ function parseGithubHtml(html, username) {
 }
 
 async function fetchFromGithubHtml(username) {
-  const all = [];
-  for (let page = 1; page <= 2; page++) {
-    const res = await fetch(
-      `https://github.com/${encodeURIComponent(username)}?tab=repositories&type=source&page=${page}`,
-      { headers: { 'user-agent': 'MyPersonalSpace', accept: 'text/html' } },
-    );
-    if (!res.ok) {
-      if (page === 1) throw new Error(`GitHub HTML returned ${res.status}`);
-      break;
-    }
-    const html = await res.text();
-    const parsed = parseGithubHtml(html, username);
-    all.push(...parsed);
-    if (!html.includes(`page=${page + 1}`)) break;
+  const res = await fetch(
+    `https://github.com/${encodeURIComponent(username)}?tab=repositories&type=source&sort=stargazers`,
+    { headers: { 'user-agent': 'MyPersonalSpace', accept: 'text/html' } },
+  );
+  if (!res.ok) {
+    throw new Error(`GitHub HTML returned ${res.status}`);
   }
-  const byName = new Map();
-  for (const r of all) byName.set(r.name, r);
-  return [...byName.values()]
+  const html = await res.text();
+  return parseGithubHtml(html, username)
     .sort((a, b) => b.stars - a.stars)
     .slice(0, 8);
 }
@@ -67,6 +58,7 @@ export async function onRequestGet({ request, env }) {
 
   const cacheUrl = new URL(request.url);
   cacheUrl.searchParams.set('u', username.toLowerCase());
+  cacheUrl.searchParams.set('v', '2');
   const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
 
