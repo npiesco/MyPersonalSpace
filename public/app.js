@@ -523,8 +523,9 @@ function buildTop8CardBody(item) {
         sandbox: 'allow-scripts allow-same-origin allow-popups',
       }));
     } else {
+      const isProfile = safeUrl.includes('/in/');
       const card = el('div', { className: 'linkedin-card' },
-        el('span', { className: 'linkedin-card-label' }, 'LinkedIn Post'),
+        el('span', { className: 'linkedin-card-label' }, isProfile ? 'LinkedIn Profile' : 'LinkedIn Post'),
         safeImg ? el('img', { className: 'top8-thumb', src: safeImg, alt: item.title, loading: 'lazy' }) : null,
         el('a', { className: 'top8-link', href: safeUrl, target: '_blank', rel: 'noopener noreferrer' }, 'View on LinkedIn ↗'),
       );

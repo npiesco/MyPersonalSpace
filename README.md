@@ -24,8 +24,8 @@ GET /api/profile
 {
   "settings": { "display_name": "...", "song_source": "now_playing", "github_auto_top8": "true" },
   "top8": [
-    { "slot": 1, "type": "person", "title": "Nicholas G. Piesco" },
-    { "slot": 2, "type": "youtube", "title": "Favorite Video", "url": "...&t=64s" }
+    { "slot": 1, "type": "linkedin", "title": "Nicholas G. Piesco" },
+    { "slot": 8, "type": "youtube", "title": "Favorite Video", "url": "...&t=64s" }
   ],
   "comments": [{ "id": 1, "author": "Visitor", "body": "First!" }]
 }
