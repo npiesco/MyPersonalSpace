@@ -62,7 +62,8 @@ Open **Sign In** from the top bar (`#auth-nav-host`) to create an account or log
 | `GET /api/auth` | Public / Admin (`?users=1`) | Returns `{ authenticated, user }` for the active `mps_session` cookie; with `?users=1` and Admin auth, lists registered `users` and `user_groups` (`functions/api/auth.js`) |
 | `POST /api/auth` | Public (`admin_key` optional on register) | Registers an account (`Admin` when valid `admin_key` is provided, else `User`), logs in by email or handle, or clears the `HttpOnly` session cookie (`functions/api/auth.js`) |
 | `PATCH /api/auth` | Admin cookie or `x-admin-key` | Updates a user's `approved` status (`true`/`false`) or `group_name` (`Admin`/`User`) (`functions/api/auth.js`) |
-| `GET /api/profile` | Public | Batches active `me` session, `settings`, ordered `top_eight` (`LIMIT 8`), and `comments` (`LIMIT 200`, including user handles/roles, 1-level `parent_id` threads, and aggregated `comment_reactions`) (`functions/api/profile.js`) |
+| `GET /api/profile` | Public | Batches active `me` session, `settings`, ordered `top_eight` (`LIMIT 8`), and cursor-paginated `comments` (`?limit=&cursor=&rid=`, default `15`, allowed `5/10/15/25/50/100/500/1000`) (`functions/api/profile.js`) |
+| `GET /api/wall` | Public | Returns cursor-paginated root comment threads (`?limit=&cursor=&rid=`, default `15`, allowed `5/10/15/25/50/100/500/1000`) with 1-level replies and reactions (`functions/api/wall.js`) |
 | `POST /api/wall` | Public when `comments_enabled = 'true'` | Posts a root comment or 1-level reply (bound to `@handle` when signed in) or toggles an emoji reaction across 8 supported emojis (`functions/api/wall.js`) |
 | `PUT /api/wall` | Admin or comment owner | Updates a comment's `body` (and `author` when Admin) by integer `id` (`functions/api/wall.js`) |
 | `DELETE /api/wall?id=<id>` | Admin or comment owner | Deletes one comment row (plus child replies and reactions) by integer ID (`functions/api/wall.js`) |
@@ -133,6 +134,7 @@ Optional: set `LASTFM_USER` and `LASTFM_API_KEY` on `discord-sync-worker` via `w
 |-- public/                    # Static MySpace UI (index.html, app.js, styles.css, img/, ui/)
 |-- functions/api/             # Cloudflare Pages Functions (profile, wall, admin, auth, github, spotify)
 |-- lib/api-helpers.js         # JSON responses, URL checks, PBKDF2 passwords, HMAC cookies, timingSafeEqual auth
+|-- lib/wall-queries.js        # Keyset cursor pagination over threaded comments + reactions
 |-- discord-sync-worker/       # Stateless Cloudflare Worker (/sync on-demand snapshot)
 |-- scripts/                   # Standalone Spotify OAuth helper and local Discord sync fallback
 |-- schema.sql                 # D1 DDL + default settings and Top 8 seed rows

@@ -9,6 +9,20 @@ import { toastDefinition } from '/ui/components/toast/toast.js';
 
 const $ = (sel) => document.querySelector(sel);
 
+const ALLOWED_PAGE_SIZES = [5, 10, 15, 25, 50, 100, 500, 1000];
+const DEFAULT_PAGE_SIZE = 15;
+
+function getPageSize() {
+  const saved = Number(localStorage.getItem('mypersonalspace_comments_limit'));
+  return ALLOWED_PAGE_SIZES.includes(saved) ? saved : DEFAULT_PAGE_SIZE;
+}
+
+function setPageSize(limit) {
+  if (ALLOWED_PAGE_SIZES.includes(limit)) {
+    localStorage.setItem('mypersonalspace_comments_limit', String(limit));
+  }
+}
+
 const state = {
   me: null,
   settings: {},
@@ -16,6 +30,15 @@ const state = {
   githubRepos: [],
   spotify: null,
   comments: [],
+  commentsPage: {
+    limit: getPageSize(),
+    cursor: null,
+    next_cursor: null,
+    has_more: false,
+    total_roots: 0,
+    total_comments: 0,
+  },
+  cursorStack: [],
   adminUsers: [],
   adminGroups: [],
 };
@@ -886,10 +909,35 @@ function renderSingleCommentNode(c, { isReply, rootId, adminActive, commentsEnab
   };
 }
 
+function renderPagination() {
+  const p = state.commentsPage;
+  const pageNum = state.cursorStack.length + 1;
+  const rootsOnPage = state.comments.filter((c) => c.parent_id == null).length;
+  const hasPrev = state.cursorStack.length > 0;
+  const hasNext = Boolean(p.has_more && p.next_cursor);
+
+  const sizeSelect = $('#comments-page-size');
+  if (sizeSelect) sizeSelect.value = String(p.limit || DEFAULT_PAGE_SIZE);
+
+  const summary = p.total_roots > 0
+    ? `Page ${pageNum} - ${rootsOnPage} of ${p.total_roots} threads (${p.total_comments} total)`
+    : '0 comments';
+
+  $('#comments-page-info').textContent = summary;
+  $('#comments-page-info-bottom').textContent = summary;
+  $('#comments-prev-btn').disabled = !hasPrev;
+  $('#comments-prev-btn-bottom').disabled = !hasPrev;
+  $('#comments-next-btn').disabled = !hasNext;
+  $('#comments-next-btn-bottom').disabled = !hasNext;
+  $('#wall-pager-bottom').hidden = state.comments.length === 0 && !hasPrev && !hasNext;
+}
+
 function renderComments() {
   const list = $('#comments-list');
   list.replaceChildren();
-  update(commentCountHost, { text: String(state.comments.length), variant: 'neutral' });
+  const totalComments = Number(state.commentsPage?.total_comments ?? state.comments.length);
+  update(commentCountHost, { text: String(totalComments), variant: 'neutral' });
+  renderPagination();
 
   if (!state.comments.length) {
     list.append(el('p', { className: 'muted' }, 'No comments yet. Be the first!'));
@@ -998,8 +1046,15 @@ function renderComments() {
 // --- API CALLS ---
 
 async function loadAll() {
+  const limit = state.commentsPage.limit || getPageSize();
+  const qs = new URLSearchParams({
+    limit: String(limit),
+    rid: getReactorId(),
+  });
+  if (state.commentsPage.cursor) qs.set('cursor', String(state.commentsPage.cursor));
+
   const [profRes, ghRes, spRes] = await Promise.all([
-    fetch(`/api/profile?rid=${encodeURIComponent(getReactorId())}`),
+    fetch(`/api/profile?${qs.toString()}`),
     fetch('/api/github').catch(() => null),
     fetch('/api/spotify').catch(() => null),
   ]);
@@ -1010,6 +1065,9 @@ async function loadAll() {
   state.settings = data.settings || {};
   state.top8 = data.top8 || [];
   state.comments = data.comments || [];
+  if (data.comments_page) {
+    state.commentsPage = data.comments_page;
+  }
 
   if (ghRes && ghRes.ok) {
     const ghData = await ghRes.json().catch(() => ({}));
@@ -1078,6 +1136,26 @@ async function logoutAccount() {
   await loadAll();
 }
 
+async function loadCommentsPage(cursor = state.commentsPage.cursor, limit = state.commentsPage.limit) {
+  const qs = new URLSearchParams({
+    limit: String(limit || DEFAULT_PAGE_SIZE),
+    rid: getReactorId(),
+  });
+  if (cursor) qs.set('cursor', String(cursor));
+
+  const res = await fetch(`/api/wall?${qs.toString()}`);
+  if (!res.ok) throw new Error('Failed to load comments');
+  const data = await res.json();
+  state.comments = data.comments || [];
+  if (data.page) {
+    state.commentsPage = data.page;
+  }
+  editingCommentId = null;
+  openReactPickerId = null;
+  replyingTo = null;
+  renderComments();
+}
+
 async function submitReply(parentId, author, body, submitHost) {
   update(submitHost, { disabled: true, label: 'Posting...' });
   try {
@@ -1090,7 +1168,7 @@ async function submitReply(parentId, author, body, submitHost) {
     if (!res.ok) throw new Error(data.error || 'Could not post reply');
     replyingTo = null;
     showToast('Reply posted!');
-    await loadAll();
+    await loadCommentsPage(state.commentsPage.cursor);
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -1140,7 +1218,7 @@ async function updateComment(id, author, body) {
   }
   editingCommentId = null;
   showToast('Comment updated');
-  await loadAll();
+  await loadCommentsPage(state.commentsPage.cursor);
 }
 
 async function deleteComment(id) {
@@ -1154,7 +1232,11 @@ async function deleteComment(id) {
   }
   if (editingCommentId === id) editingCommentId = null;
   showToast('Comment deleted');
-  await loadAll();
+  await loadCommentsPage(state.commentsPage.cursor);
+  if (!state.comments.length && state.cursorStack.length) {
+    const prev = state.cursorStack.pop() ?? null;
+    await loadCommentsPage(prev);
+  }
 }
 
 async function adminPost(payload) {
@@ -1275,6 +1357,44 @@ githubAutoSwitchHost.addEventListener('vui:switch-change', async (e) => {
   }
 });
 
+async function goPrevCommentsPage() {
+  if (!state.cursorStack.length) return;
+  const prevCursor = state.cursorStack.pop() ?? null;
+  try {
+    await loadCommentsPage(prevCursor);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function goNextCommentsPage() {
+  const p = state.commentsPage;
+  if (!p.has_more || !p.next_cursor) return;
+  state.cursorStack.push(p.cursor ?? null);
+  try {
+    await loadCommentsPage(p.next_cursor);
+  } catch (err) {
+    state.cursorStack.pop();
+    showToast(err.message);
+  }
+}
+
+$('#comments-page-size').addEventListener('change', async (e) => {
+  const nextLimit = Number(e.target.value);
+  setPageSize(nextLimit);
+  state.cursorStack = [];
+  try {
+    await loadCommentsPage(null, nextLimit);
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+$('#comments-prev-btn').addEventListener('click', goPrevCommentsPage);
+$('#comments-prev-btn-bottom').addEventListener('click', goPrevCommentsPage);
+$('#comments-next-btn').addEventListener('click', goNextCommentsPage);
+$('#comments-next-btn-bottom').addEventListener('click', goNextCommentsPage);
+
 $('#comment-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.currentTarget;
@@ -1291,8 +1411,10 @@ $('#comment-form').addEventListener('submit', async (e) => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Could not post comment');
     form.reset();
+    renderAuthUI();
+    state.cursorStack = [];
     showToast('Comment posted to wall!');
-    await loadAll();
+    await loadCommentsPage(null);
   } catch (err) {
     showToast(err.message);
   } finally {

@@ -306,6 +306,47 @@ a { color: var(--ms-navy); }
 }
 
 /* COMMENTS WALL */
+.wall-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #f4f7fd;
+  border: 1px solid var(--ms-blue);
+  font-size: 12px;
+}
+
+.wall-pager[hidden] {
+  display: none;
+}
+
+.wall-page-size-label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.wall-page-size-label select {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.wall-pager-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wall-pager .wall-mini-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .comments-list { display: flex; flex-direction: column; gap: 8px; }
 
 .comment-item {

@@ -86,7 +86,34 @@
             <div id="comment-submit-host"></div>
           </form>
           <p id="comments-closed-msg" class="muted" hidden>Comments are currently turned off.</p>
+          <div id="wall-pager-top" class="wall-pager">
+            <label class="wall-page-size-label">
+              <span>Per page:</span>
+              <select id="comments-page-size" aria-label="Comments per page">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15" selected>15</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="500">500</option>
+                <option value="1000">1000</option>
+              </select>
+            </label>
+            <span id="comments-page-info" class="muted"></span>
+            <div class="wall-pager-btns">
+              <button type="button" id="comments-prev-btn" class="wall-mini-btn" disabled>&larr; Newer</button>
+              <button type="button" id="comments-next-btn" class="wall-mini-btn" disabled>Older &rarr;</button>
+            </div>
+          </div>
           <div id="comments-list" class="comments-list"></div>
+          <div id="wall-pager-bottom" class="wall-pager" hidden>
+            <span id="comments-page-info-bottom" class="muted"></span>
+            <div class="wall-pager-btns">
+              <button type="button" id="comments-prev-btn-bottom" class="wall-mini-btn" disabled>&larr; Newer</button>
+              <button type="button" id="comments-next-btn-bottom" class="wall-mini-btn" disabled>Older &rarr;</button>
+            </div>
+          </div>
         </div>
       </section>
     </section>

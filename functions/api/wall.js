@@ -1,7 +1,24 @@
 import { json, isAdmin, getSessionUser } from '../../lib/api-helpers.js';
+import { fetchWallPage, parseCursor, parsePageSize } from '../../lib/wall-queries.js';
 
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '😡', '🔥'];
 const ALLOWED_REACTION_SET = new Set(ALLOWED_REACTIONS);
+
+export async function onRequestGet({ request, env }) {
+  const url = new URL(request.url);
+  const sessionUser = await getSessionUser(request, env);
+  const ridRaw = (url.searchParams.get('rid') || '').trim();
+  const anonId = /^[a-zA-Z0-9_-]{8,64}$/.test(ridRaw) ? ridRaw : '';
+  const reactorId = sessionUser ? `u_${sessionUser.id}` : anonId;
+  const limit = parsePageSize(url.searchParams.get('limit'));
+  const cursor = parseCursor(url.searchParams.get('cursor'));
+
+  const wallPage = await fetchWallPage(env.DB, { limit, cursor, reactorId });
+  return json({
+    comments: wallPage.comments,
+    page: wallPage.page,
+  });
+}
 
 export async function onRequestPost({ request, env }) {
   const setting = await env.DB
