@@ -4,7 +4,7 @@
 
   [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Workers-F38020?logo=cloudflare&logoColor=white)](wrangler.toml)
   [![D1](https://img.shields.io/badge/D1-7%20SQLite%20tables-0051C3?logo=sqlite&logoColor=white)](schema.sql)
-  [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-7%20components-2756D7)](vanilla-ui.json)
+  [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-7%20components-2756D7)](https://npiesco.github.io/vanilla-ui/)
   [![API](https://img.shields.io/badge/API-6%20Pages%20Functions-0A7EA4)](#api-routes)
   [![Spotify](https://img.shields.io/badge/Spotify-Discord%20Gateway%20v10-1DB954?logo=spotify&logoColor=white)](discord-sync-worker/src/index.js)
   [![Discord](https://img.shields.io/badge/Discord-Stateless%20Worker%20Sync-5865F2?logo=discord&logoColor=white)](discord-sync-worker/wrangler.toml)
@@ -56,7 +56,7 @@ User accounts, roles, wall threads, and profile state live in **Cloudflare D1** 
 - **Top 8 slot types (`schema.sql`)**: `person`, `link`, `youtube` (parses `t=` / `start=` parameters into `youtube-nocookie.com/embed/...`), `x` (loads `platform.twitter.com/widgets.js`), `linkedin`, and `audio` (relative `/...` or `http(s)` audio).
 - **GitHub Slot #4 auto-fill (`functions/api/github.js`)**: Fetches owner non-fork repositories sorted by stars for `settings.github_username` (`Cache-Control: s-maxage=900`). If `api.github.com` returns `403` or `429` from shared Cloudflare egress IPs, it falls back to parsing `github.com/<user>?tab=repositories&type=source`.
 - **Keyset cursor pagination (`lib/wall-queries.js`)**: `GET /api/profile` and `GET /api/wall` paginate root comment threads by `c.id < cursor` (`ORDER BY c.id DESC`) and batch-fetch replies and reaction counts for the active page's root ID range. Page sizes are `5`, `10`, `15` (default), `25`, `50`, `100`, `500`, and `1000`, saved in `localStorage`.
-- **Bio links and Vanilla UI (`public/ui/`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`. UI controls use 7 local ESM HTML-adapter components (`avatar`, `badge`, `button`, `card`, `drawer`, `switch`, `toast`) with a custom `#003399` light theme (`data-vui-theme="mypersonalspace"`) generated into `vanilla-ui.json`.
+- **Bio links and Vanilla UI (`public/ui/`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`. UI controls use 7 local ESM HTML-adapter components (`avatar`, `badge`, `button`, `card`, `drawer`, `switch`, `toast`) from [Vanilla UI](https://npiesco.github.io/vanilla-ui/) (MIT, [Nicholas Piesco](https://github.com/npiesco)) with a custom `#003399` light theme (`data-vui-theme="mypersonalspace"`) generated into `vanilla-ui.json`.
 
 ---
 

@@ -603,3 +603,13 @@ input, textarea, select {
   font-size: 12px;
   margin: 4px 0 0;
 }
+
+.site-footer {
+  max-width: 980px;
+  margin: 0 auto 20px;
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--vui-muted-foreground);
+  border-top: 1px solid #c9d6ea;
+}
