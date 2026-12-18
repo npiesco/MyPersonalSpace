@@ -355,6 +355,54 @@ function renderSongPlayer() {
   }
 }
 
+function buildSafeLinkedFragment(rawText) {
+  const frag = document.createDocumentFragment();
+  const text = String(rawText || '');
+  const re = /<a\b[^>]*href=(?:"([^"]+)"|'([^']+)')[^>]*>([\s\S]*?)<\/a>|(https?:\/\/[^\s<>"')]+)/gi;
+  let lastIdx = 0;
+  let m;
+
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > lastIdx) {
+      frag.append(document.createTextNode(text.slice(lastIdx, m.index)));
+    }
+    const anchorHref = (m[1] || m[2] || '').trim();
+    const anchorLabel = m[3];
+    const bareUrl = m[4] || '';
+
+    if (anchorHref) {
+      if (isSafeHttpUrl(anchorHref)) {
+        frag.append(el('a', {
+          href: anchorHref,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        }, anchorLabel || anchorHref));
+      } else {
+        frag.append(document.createTextNode(m[0]));
+      }
+    } else if (bareUrl) {
+      const cleaned = bareUrl.replace(/[.,;!?]+$/, '');
+      const trailing = bareUrl.slice(cleaned.length);
+      if (isSafeHttpUrl(cleaned)) {
+        frag.append(el('a', {
+          href: cleaned,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        }, cleaned));
+        if (trailing) frag.append(document.createTextNode(trailing));
+      } else {
+        frag.append(document.createTextNode(bareUrl));
+      }
+    }
+    lastIdx = re.lastIndex;
+  }
+
+  if (lastIdx < text.length) {
+    frag.append(document.createTextNode(text.slice(lastIdx)));
+  }
+  return frag;
+}
+
 function renderProfile() {
   const s = state.settings;
   const displayName = s.display_name || 'MyPersonalSpace';
@@ -368,7 +416,7 @@ function renderProfile() {
   $('#display-name').textContent = displayName;
   $('#tagline').textContent = s.tagline || '';
   $('#mood').textContent = s.mood || '';
-  $('#bio').textContent = s.bio || '';
+  $('#bio').replaceChildren(buildSafeLinkedFragment(s.bio || ''));
 
   const avatarSrc = isSafeHttpUrl(s.avatar_url, { allowRelative: true })
     ? s.avatar_url
