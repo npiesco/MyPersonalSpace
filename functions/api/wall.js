@@ -1,4 +1,4 @@
-import { json, isAdmin } from '../../lib/api-helpers.js';
+import { json, isAdmin, getSessionUser } from '../../lib/api-helpers.js';
 
 export const ALLOWED_REACTIONS = ['👍', '👎', '❤️', '😂', '😮', '😢', '😡', '🔥'];
 const ALLOWED_REACTION_SET = new Set(ALLOWED_REACTIONS);
@@ -19,10 +19,13 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Invalid JSON.' }, 400);
   }
 
+  const sessionUser = await getSessionUser(request, env);
+
   if (payload.action === 'react') {
     const commentId = Number(payload.comment_id);
     const emoji = String(payload.emoji || '').trim();
-    const reactorId = String(payload.reactor_id || '').trim();
+    const rawReactorId = String(payload.reactor_id || '').trim();
+    const reactorId = sessionUser ? `u_${sessionUser.id}` : rawReactorId;
 
     if (!Number.isInteger(commentId) || commentId <= 0) {
       return json({ error: 'Invalid comment id.' }, 400);
@@ -30,7 +33,7 @@ export async function onRequestPost({ request, env }) {
     if (!ALLOWED_REACTION_SET.has(emoji)) {
       return json({ error: 'Unsupported reaction emoji.' }, 400);
     }
-    if (!/^[a-zA-Z0-9_-]{8,64}$/.test(reactorId)) {
+    if (!sessionUser && !/^[a-zA-Z0-9_-]{8,64}$/.test(reactorId)) {
       return json({ error: 'Invalid reactor id.' }, 400);
     }
 
@@ -85,8 +88,11 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
-  const author = String(payload.author || '').trim().slice(0, 40);
+  const author = sessionUser
+    ? sessionUser.handle
+    : String(payload.author || '').trim().slice(0, 40);
   const body = String(payload.body || '').trim().slice(0, 500);
+  const userId = sessionUser ? sessionUser.id : null;
 
   if (!author || !body) {
     return json({ error: 'Name and comment are required.' }, 400);
@@ -110,18 +116,20 @@ export async function onRequestPost({ request, env }) {
   }
 
   const result = await env.DB
-    .prepare('INSERT INTO comments (parent_id, author, body) VALUES (?, ?, ?) RETURNING id, parent_id, author, body, created_at')
-    .bind(resolvedParentId, author, body)
+    .prepare('INSERT INTO comments (parent_id, user_id, author, body) VALUES (?, ?, ?, ?) RETURNING id, parent_id, user_id, author, body, created_at')
+    .bind(resolvedParentId, userId, author, body)
     .first();
 
-  return json({ comment: { ...result, reactions: [] } }, 201);
+  return json({
+    comment: {
+      ...result,
+      author_role: sessionUser ? sessionUser.group_name : null,
+      reactions: [],
+    },
+  }, 201);
 }
 
 export async function onRequestPut({ request, env }) {
-  if (!(await isAdmin(request, env))) {
-    return json({ error: 'Unauthorized.' }, 401);
-  }
-
   let payload;
   try {
     payload = await request.json();
@@ -130,37 +138,62 @@ export async function onRequestPut({ request, env }) {
   }
 
   const id = Number(payload.id);
-  const author = String(payload.author || '').trim().slice(0, 40);
-  const body = String(payload.body || '').trim().slice(0, 500);
-
   if (!Number.isInteger(id) || id <= 0) {
     return json({ error: 'Invalid comment id.' }, 400);
   }
+
+  const existing = await env.DB
+    .prepare('SELECT id, user_id FROM comments WHERE id = ?')
+    .bind(id)
+    .first();
+  if (!existing) {
+    return json({ error: 'Comment not found.' }, 404);
+  }
+
+  const admin = await isAdmin(request, env);
+  const sessionUser = await getSessionUser(request, env);
+  const isOwner = Boolean(sessionUser && existing.user_id && existing.user_id === sessionUser.id);
+  if (!admin && !isOwner) {
+    return json({ error: sessionUser ? 'Forbidden.' : 'Unauthorized.' }, sessionUser ? 403 : 401);
+  }
+
+  const author = admin
+    ? String(payload.author || '').trim().slice(0, 40)
+    : sessionUser.handle;
+  const body = String(payload.body || '').trim().slice(0, 500);
+
   if (!author || !body) {
     return json({ error: 'Name and comment are required.' }, 400);
   }
 
   const updated = await env.DB
-    .prepare('UPDATE comments SET author = ?, body = ? WHERE id = ? RETURNING id, parent_id, author, body, created_at')
+    .prepare('UPDATE comments SET author = ?, body = ? WHERE id = ? RETURNING id, parent_id, user_id, author, body, created_at')
     .bind(author, body, id)
     .first();
-
-  if (!updated) {
-    return json({ error: 'Comment not found.' }, 404);
-  }
 
   return json({ comment: updated });
 }
 
 export async function onRequestDelete({ request, env }) {
-  if (!(await isAdmin(request, env))) {
-    return json({ error: 'Unauthorized.' }, 401);
-  }
-
   const url = new URL(request.url);
   const id = Number(url.searchParams.get('id'));
   if (!Number.isInteger(id) || id <= 0) {
     return json({ error: 'Invalid comment id.' }, 400);
+  }
+
+  const existing = await env.DB
+    .prepare('SELECT id, user_id FROM comments WHERE id = ?')
+    .bind(id)
+    .first();
+  if (!existing) {
+    return json({ error: 'Comment not found.' }, 404);
+  }
+
+  const admin = await isAdmin(request, env);
+  const sessionUser = await getSessionUser(request, env);
+  const isOwner = Boolean(sessionUser && existing.user_id && existing.user_id === sessionUser.id);
+  if (!admin && !isOwner) {
+    return json({ error: sessionUser ? 'Forbidden.' : 'Unauthorized.' }, sessionUser ? 403 : 401);
   }
 
   await env.DB.batch([

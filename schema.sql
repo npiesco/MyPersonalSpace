@@ -12,9 +12,30 @@ CREATE TABLE IF NOT EXISTS top_eight (
   note TEXT DEFAULT ''
 );
 
+CREATE TABLE IF NOT EXISTS user_groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT UNIQUE NOT NULL,
+  permissions TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO user_groups (name, permissions) VALUES
+  ('Admin', 'all'),
+  ('User', 'read');
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  handle TEXT UNIQUE NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  approved INTEGER NOT NULL DEFAULT 1,
+  group_id INTEGER NOT NULL REFERENCES user_groups(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   parent_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
   author TEXT NOT NULL,
   body TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))

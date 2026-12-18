@@ -90,6 +90,24 @@ a { color: var(--ms-navy); }
   font-weight: 700;
 }
 
+.auth-nav-host {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.auth-nav-handle {
+  color: var(--ms-orange-bg);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+#auth-nav-host .vui-button {
+  min-width: auto;
+  padding: 0.35rem 0.75rem;
+  font-weight: 700;
+}
+
 #admin-toggle-host .vui-button {
   min-width: auto;
   padding: 0.35rem 0.75rem;
@@ -448,13 +466,57 @@ a { color: var(--ms-navy); }
 }
 
 /* DRAWER & TOAST TRIGGERS (opened programmatically via topbar/actions) */
+#auth-drawer-host > .vui-drawer-trigger,
 #admin-drawer-host > .vui-drawer-trigger,
 #toast-host > .vui-toast-trigger {
   display: none;
 }
 
+#auth-drawer-host .vui-drawer,
 #admin-drawer-host .vui-drawer {
   border-top: 4px solid var(--ms-navy);
+}
+
+.posting-as-banner {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ms-navy);
+  background: #e8f1fc;
+  border: 1px solid var(--ms-blue);
+  padding: 4px 8px;
+}
+
+.comment-role-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 3px;
+  background: var(--ms-navy);
+  color: #fff;
+  vertical-align: middle;
+}
+
+.comment-role-tag.user {
+  background: var(--ms-blue);
+}
+
+.admin-user-row {
+  padding: 8px;
+  background: #f8fbff;
+  border: 1px solid var(--ms-blue);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.admin-user-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .admin-drawer-body h3 {

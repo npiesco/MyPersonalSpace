@@ -15,6 +15,7 @@
       <nav class="nav-links">
         <a href="#top8">Top 8</a>
         <a href="#wall">Wall</a>
+        <div id="auth-nav-host" class="auth-nav-host"></div>
         <div id="admin-toggle-host"></div>
       </nav>
     </div>
@@ -79,6 +80,7 @@
         </div>
         <div class="box-body stack">
           <form id="comment-form" class="comment-form stack">
+            <div id="posting-as-banner" class="posting-as-banner" hidden></div>
             <input name="author" maxlength="40" placeholder="Your name" required />
             <textarea name="body" maxlength="500" rows="3" placeholder="Leave a comment on the wall..." required></textarea>
             <div id="comment-submit-host"></div>
@@ -90,15 +92,46 @@
     </section>
   </main>
 
+  <!-- ACCOUNT DRAWER (Vanilla UI drawer) -->
+  <div id="auth-drawer-host"></div>
+  <div hidden>
+    <div id="auth-drawer-body" class="stack admin-drawer-body">
+      <div id="account-signed-in" class="switch-row stack" hidden>
+        <div id="account-summary"></div>
+        <div id="logout-btn-host"></div>
+      </div>
+
+      <div id="account-forms" class="stack">
+        <h3>Sign In</h3>
+        <form id="login-form" class="stack">
+          <label>Email or Handle <input name="identifier" required autocomplete="username" /></label>
+          <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+          <div id="login-submit-host"></div>
+        </form>
+
+        <hr class="divider" />
+        <h3>Create Account</h3>
+        <form id="register-form" class="stack">
+          <label>Handle <input name="handle" maxlength="30" placeholder="e.g. npiesco" required autocomplete="username" /></label>
+          <label>Email <input name="email" type="email" maxlength="120" required autocomplete="email" /></label>
+          <label>Password <input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password" /></label>
+          <label>Admin Key (optional, to register as Admin) <input name="admin_key" type="password" autocomplete="off" /></label>
+          <div id="register-submit-host"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ADMIN DRAWER (Vanilla UI drawer) -->
   <div id="admin-drawer-host"></div>
   <div hidden>
     <div id="admin-drawer-body" class="stack admin-drawer-body">
+      <div id="admin-auth-status" class="muted"></div>
       <label>
-        Admin Key (stored in sessionStorage only)
+        Admin Key (optional if signed in as Admin)
         <input id="admin-key-input" type="password" placeholder="Paste ADMIN_KEY" autocomplete="off" />
       </label>
-      <p class="muted">Entering your Admin Key unlocks Edit and Delete controls on Friends' Comments.</p>
+      <p class="muted">Signing in as Admin or entering Admin Key unlocks editing profile, Top 8, users, and wall comments.</p>
 
       <hr class="divider" />
       <div class="switch-row stack">
@@ -154,6 +187,12 @@
           <div id="clear-top8-host" class="danger-btn-host"></div>
         </div>
       </form>
+
+      <hr class="divider" />
+      <h3>Users &amp; Roles</h3>
+      <div id="admin-users-list" class="stack admin-users-list">
+        <p class="muted">Sign in as Admin or enter Admin Key to manage accounts.</p>
+      </div>
     </div>
   </div>
 

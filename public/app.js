@@ -10,12 +10,26 @@ import { toastDefinition } from '/ui/components/toast/toast.js';
 const $ = (sel) => document.querySelector(sel);
 
 const state = {
+  me: null,
   settings: {},
   top8: [],
   githubRepos: [],
   spotify: null,
   comments: [],
+  adminUsers: [],
+  adminGroups: [],
 };
+
+function canAdmin() {
+  return Boolean(state.me?.is_admin || getAdminKey());
+}
+
+function adminHeaders(extra = {}) {
+  const headers = { ...extra };
+  const key = getAdminKey();
+  if (key) headers['x-admin-key'] = key;
+  return headers;
+}
 
 function getAdminKey() {
   return sessionStorage.getItem('mypersonalspace_admin_key') || '';
@@ -138,6 +152,30 @@ mount(badgeDefinition, commentCountHost, {
   variant: 'neutral',
 });
 
+// Account Drawer + Buttons
+const authDrawerBody = $('#auth-drawer-body');
+const authDrawerHost = $('#auth-drawer-host');
+const authDrawer = mount(drawerDefinition, authDrawerHost, {
+  title: 'Account',
+  body: authDrawerBody,
+});
+
+const loginSubmitHost = $('#login-submit-host');
+mount(buttonDefinition, loginSubmitHost, { label: 'Sign In', disabled: false });
+loginSubmitHost.addEventListener('vui:button-click', () => {
+  $('#login-form').requestSubmit();
+});
+
+const registerSubmitHost = $('#register-submit-host');
+mount(buttonDefinition, registerSubmitHost, { label: 'Create Account', disabled: false });
+registerSubmitHost.addEventListener('vui:button-click', () => {
+  $('#register-form').requestSubmit();
+});
+
+const logoutBtnHost = $('#logout-btn-host');
+mount(buttonDefinition, logoutBtnHost, { label: 'Sign Out', disabled: false });
+logoutBtnHost.addEventListener('vui:button-click', () => logoutAccount());
+
 // Admin Drawer + Switches inside drawer body
 const adminDrawerBody = $('#admin-drawer-body');
 const adminDrawerHost = $('#admin-drawer-host');
@@ -169,6 +207,8 @@ const adminToggleHost = $('#admin-toggle-host');
 mount(buttonDefinition, adminToggleHost, { label: 'Admin', disabled: false });
 adminToggleHost.addEventListener('vui:button-click', () => {
   $('#admin-key-input').value = getAdminKey();
+  renderAdminStatus();
+  if (canAdmin()) loadAdminUsers();
   adminDrawer.open();
 });
 
@@ -533,15 +573,119 @@ let editingCommentId = null;
 let openReactPickerId = null;
 let replyingTo = null; // { rootId, targetId, targetAuthor }
 
-function renderSingleCommentNode(c, { isReply, rootId, hasAdminKey, commentsEnabled }) {
-  const isEditing = hasAdminKey && editingCommentId === c.id;
-  const editHost = hasAdminKey && !isEditing
+function renderAuthUI() {
+  const navHost = $('#auth-nav-host');
+  navHost.replaceChildren();
+
+  const me = state.me;
+  if (me) {
+    navHost.append(el('span', { className: 'auth-nav-handle' }, `@${me.handle}`));
+    const acctBtnHost = el('div');
+    navHost.append(acctBtnHost);
+    mount(buttonDefinition, acctBtnHost, { label: 'Account', disabled: false });
+    acctBtnHost.addEventListener('vui:button-click', () => authDrawer.open());
+
+    $('#account-signed-in').hidden = false;
+    $('#account-forms').hidden = true;
+    $('#account-summary').textContent = `Signed in as @${me.handle} (${me.email}) - Role: ${me.group_name}`;
+  } else {
+    const signInBtnHost = el('div');
+    navHost.append(signInBtnHost);
+    mount(buttonDefinition, signInBtnHost, { label: 'Sign In', disabled: false });
+    signInBtnHost.addEventListener('vui:button-click', () => authDrawer.open());
+
+    $('#account-signed-in').hidden = true;
+    $('#account-forms').hidden = false;
+  }
+
+  const commentForm = $('#comment-form');
+  const authorInput = commentForm.elements.author;
+  const postingAs = $('#posting-as-banner');
+  if (me) {
+    authorInput.hidden = true;
+    authorInput.required = false;
+    authorInput.value = me.handle;
+    postingAs.hidden = false;
+    postingAs.textContent = `Posting as @${me.handle} (${me.group_name})`;
+  } else {
+    authorInput.hidden = false;
+    authorInput.required = true;
+    if (authorInput.value && state.comments.every((c) => c.author !== authorInput.value)) {
+      // keep whatever guest typed
+    }
+    postingAs.hidden = true;
+    postingAs.textContent = '';
+  }
+
+  renderAdminStatus();
+}
+
+function renderAdminStatus() {
+  const statusEl = $('#admin-auth-status');
+  if (!statusEl) return;
+  if (state.me?.is_admin) {
+    statusEl.textContent = `Authorized via Admin session (@${state.me.handle}).`;
+  } else if (getAdminKey()) {
+    statusEl.textContent = 'Using session Admin Key.';
+  } else {
+    statusEl.textContent = 'Sign in with an Admin account or paste your Admin Key below.';
+  }
+}
+
+function renderAdminUsers() {
+  const list = $('#admin-users-list');
+  if (!list) return;
+  list.replaceChildren();
+  if (!canAdmin()) {
+    list.append(el('p', { className: 'muted' }, 'Sign in as Admin or enter Admin Key to manage accounts.'));
+    return;
+  }
+  if (!state.adminUsers.length) {
+    list.append(el('p', { className: 'muted' }, 'No registered accounts yet.'));
+    return;
+  }
+
+  for (const u of state.adminUsers) {
+    const roleSelect = el('select', { 'aria-label': `Role for ${u.handle}` },
+      ...(state.adminGroups.length ? state.adminGroups : [{ name: 'User' }, { name: 'Admin' }]).map((g) => {
+        const opt = el('option', { value: g.name }, g.name);
+        if (g.name === u.group_name) opt.selected = true;
+        return opt;
+      }),
+    );
+    roleSelect.addEventListener('change', (e) => {
+      updateUserAccount(u.id, { group_name: e.target.value });
+    });
+
+    const approvedCheckbox = el('input', { type: 'checkbox' });
+    approvedCheckbox.checked = Boolean(u.approved);
+    approvedCheckbox.addEventListener('change', (e) => {
+      updateUserAccount(u.id, { approved: e.target.checked });
+    });
+
+    const approvedLabel = el('label', { className: 'admin-user-controls' },
+      approvedCheckbox,
+      el('span', {}, 'Approved'),
+    );
+
+    list.append(el('div', { className: 'admin-user-row' },
+      el('div', {}, el('strong', {}, `@${u.handle}`), ` (${u.email})`),
+      el('div', { className: 'admin-user-controls' }, roleSelect, approvedLabel),
+    ));
+  }
+}
+
+function renderSingleCommentNode(c, { isReply, rootId, adminActive, commentsEnabled }) {
+  const isOwner = Boolean(state.me && c.user_id && c.user_id === state.me.id);
+  const canModify = Boolean(adminActive || isOwner);
+  const isEditing = canModify && editingCommentId === c.id;
+  const editHost = canModify && !isEditing
     ? el('div', { className: 'comment-action-host' })
     : null;
-  const delHost = hasAdminKey
+  const delHost = canModify
     ? el('div', { className: 'danger-btn-host comment-action-host' })
     : null;
-  const actionsWrap = hasAdminKey
+  const actionsWrap = canModify
     ? el('div', { className: 'comment-actions' }, editHost, delHost)
     : null;
 
@@ -551,12 +695,14 @@ function renderSingleCommentNode(c, { isReply, rootId, hasAdminKey, commentsEnab
   let editForm = null;
 
   if (isEditing) {
-    const authorInput = el('input', {
-      name: 'author',
-      maxlength: '40',
-      required: '',
-      value: c.author,
-    });
+    const authorInput = adminActive
+      ? el('input', {
+        name: 'author',
+        maxlength: '40',
+        required: '',
+        value: c.author,
+      })
+      : el('input', { type: 'hidden', name: 'author', value: c.author });
     const bodyInput = el('textarea', {
       name: 'body',
       maxlength: '500',
@@ -639,11 +785,15 @@ function renderSingleCommentNode(c, { isReply, rootId, hasAdminKey, commentsEnab
     pickerEl,
   );
 
+  const roleTag = c.author_role
+    ? el('span', { className: c.author_role === 'Admin' ? 'comment-role-tag' : 'comment-role-tag user' }, c.author_role)
+    : null;
+
   const row = el('article', {
     className: isReply ? 'comment-item comment-reply' : 'comment-item',
     'data-comment-id': String(c.id),
   },
-  el('div', { className: 'comment-author' }, c.author),
+  el('div', { className: 'comment-author' }, c.user_id ? `@${c.author}` : c.author, roleTag),
   el('div', { className: 'comment-content' },
     el('div', { className: 'comment-meta' },
       el('span', {}, c.created_at),
@@ -695,7 +845,7 @@ function renderComments() {
     return;
   }
 
-  const hasAdminKey = Boolean(getAdminKey());
+  const adminActive = canAdmin();
   const commentsEnabled = state.settings.comments_enabled === 'true';
 
   const roots = [];
@@ -714,7 +864,7 @@ function renderComments() {
     const rootView = renderSingleCommentNode(root, {
       isReply: false,
       rootId: root.id,
-      hasAdminKey,
+      adminActive,
       commentsEnabled,
     });
     thread.append(rootView.row);
@@ -732,7 +882,7 @@ function renderComments() {
         const repView = renderSingleCommentNode(rep, {
           isReply: true,
           rootId: root.id,
-          hasAdminKey,
+          adminActive,
           commentsEnabled,
         });
         repliesBox.append(repView.row);
@@ -741,12 +891,14 @@ function renderComments() {
 
       if (isReplyingHere) {
         const prefill = replyingTo.targetId !== root.id ? `@${replyingTo.targetAuthor} ` : '';
-        const authorInput = el('input', {
-          name: 'author',
-          maxlength: '40',
-          placeholder: 'Your name',
-          required: '',
-        });
+        const authorInput = state.me
+          ? el('input', { type: 'hidden', name: 'author', value: state.me.handle })
+          : el('input', {
+            name: 'author',
+            maxlength: '40',
+            placeholder: 'Your name',
+            required: '',
+          });
         const bodyInput = el('textarea', {
           name: 'body',
           maxlength: '500',
@@ -756,8 +908,11 @@ function renderComments() {
         }, prefill);
         replySubmitHost = el('div', { className: 'comment-action-host' });
         replyCancelHost = el('div', { className: 'comment-action-host' });
+        const labelText = state.me
+          ? `Replying to ${replyingTo.targetAuthor} as @${state.me.handle}`
+          : `Replying to ${replyingTo.targetAuthor}`;
         replyForm = el('form', { className: 'comment-reply-form stack' },
-          el('div', { className: 'reply-target-label' }, `Replying to ${replyingTo.targetAuthor}`),
+          el('div', { className: 'reply-target-label' }, labelText),
           authorInput,
           bodyInput,
           el('div', { className: 'row' }, replySubmitHost, replyCancelHost),
@@ -800,6 +955,7 @@ async function loadAll() {
   if (!profRes.ok) throw new Error('Failed to load profile');
 
   const data = await profRes.json();
+  state.me = data.me || null;
   state.settings = data.settings || {};
   state.top8 = data.top8 || [];
   state.comments = data.comments || [];
@@ -817,10 +973,58 @@ async function loadAll() {
     state.spotify = null;
   }
 
+  renderAuthUI();
   renderProfile();
   renderTop8();
   renderComments();
   syncTop8EditorFromSlot(Number($('#top8-form').elements.slot.value));
+  if (canAdmin()) loadAdminUsers();
+}
+
+async function loadAdminUsers() {
+  if (!canAdmin()) {
+    state.adminUsers = [];
+    renderAdminUsers();
+    return;
+  }
+  try {
+    const res = await fetch('/api/auth?users=1', { headers: adminHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    state.adminUsers = data.users || [];
+    state.adminGroups = data.groups || [];
+    renderAdminUsers();
+  } catch {}
+}
+
+async function updateUserAccount(userId, patch) {
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'PATCH',
+      headers: adminHeaders({ 'content-type': 'application/json' }),
+      body: JSON.stringify({ user_id: userId, ...patch }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not update user');
+    showToast('User updated');
+    await loadAdminUsers();
+  } catch (err) {
+    showToast(err.message);
+    await loadAdminUsers();
+  }
+}
+
+async function logoutAccount() {
+  await fetch('/api/auth', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action: 'logout' }),
+  }).catch(() => {});
+  state.me = null;
+  state.adminUsers = [];
+  showToast('Signed out');
+  authDrawer.close();
+  await loadAll();
 }
 
 async function submitReply(parentId, author, body, submitHost) {
@@ -875,15 +1079,12 @@ async function toggleReaction(commentId, emoji) {
 async function updateComment(id, author, body) {
   const res = await fetch('/api/wall', {
     method: 'PUT',
-    headers: {
-      'content-type': 'application/json',
-      'x-admin-key': getAdminKey(),
-    },
+    headers: adminHeaders({ 'content-type': 'application/json' }),
     body: JSON.stringify({ id, author, body }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    showToast(data.error || 'Update failed (check Admin Key)');
+    showToast(data.error || 'Update failed');
     return;
   }
   editingCommentId = null;
@@ -894,10 +1095,10 @@ async function updateComment(id, author, body) {
 async function deleteComment(id) {
   const res = await fetch(`/api/wall?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: { 'x-admin-key': getAdminKey() },
+    headers: adminHeaders(),
   });
   if (!res.ok) {
-    showToast('Delete failed (check Admin Key)');
+    showToast('Delete failed');
     return;
   }
   if (editingCommentId === id) editingCommentId = null;
@@ -906,14 +1107,10 @@ async function deleteComment(id) {
 }
 
 async function adminPost(payload) {
-  const key = getAdminKey();
-  if (!key) throw new Error('Enter your Admin Key first');
+  if (!canAdmin()) throw new Error('Sign in as Admin or enter Admin Key first');
   const res = await fetch('/api/admin', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-admin-key': key,
-    },
+    headers: adminHeaders({ 'content-type': 'application/json' }),
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
@@ -935,7 +1132,66 @@ function syncTop8EditorFromSlot(slot) {
 
 $('#admin-key-input').addEventListener('input', (e) => {
   setAdminKey(e.target.value.trim());
+  renderAdminStatus();
   renderComments();
+  if (canAdmin()) loadAdminUsers();
+  else renderAdminUsers();
+});
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  update(loginSubmitHost, { disabled: true, label: 'Signing in...' });
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'login',
+        identifier: f.identifier.value,
+        password: f.password.value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    e.currentTarget.reset();
+    showToast(`Signed in as @${data.user.handle}`);
+    authDrawer.close();
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(loginSubmitHost, { disabled: false, label: 'Sign In' });
+  }
+});
+
+$('#register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.currentTarget.elements;
+  update(registerSubmitHost, { disabled: true, label: 'Creating...' });
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        action: 'register',
+        handle: f.handle.value,
+        email: f.email.value,
+        password: f.password.value,
+        admin_key: f.admin_key.value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Registration failed');
+    e.currentTarget.reset();
+    showToast(`Welcome @${data.user.handle} (${data.user.group_name})`);
+    authDrawer.close();
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(registerSubmitHost, { disabled: false, label: 'Create Account' });
+  }
 });
 
 commentsSwitchHost.addEventListener('vui:switch-change', async (e) => {
