@@ -1,6 +1,11 @@
 import { json, isAdmin, isSafeHttpUrl } from '../../lib/api-helpers.js';
 
 const ALLOWED_TYPES = new Set(['person', 'link', 'youtube', 'x', 'linkedin', 'audio']);
+const ALLOWED_PRESETS = new Set(['classic', 'midnight', 'forest', 'sandstone', 'orchid', 'sunset', 'custom']);
+const ALLOWED_BGS = new Set(['solid', 'grid', 'stripes', 'dots', 'aurora']);
+const ALLOWED_FONTS = new Set(['verdana', 'trebuchet', 'georgia', 'mono']);
+const ALLOWED_LAYOUTS = new Set(['classic', 'flipped', 'stacked']);
+const ALLOWED_DENSITIES = new Set(['compact', 'normal', 'roomy']);
 const ALLOWED_SETTINGS = new Set([
   'display_name',
   'tagline',
@@ -14,8 +19,25 @@ const ALLOWED_SETTINGS = new Set([
   'fav_song_url',
   'comments_enabled',
   'github_username',
-  'github_auto_top8'
+  'github_auto_top8',
+  'theme_preset',
+  'theme_brand',
+  'theme_accent',
+  'theme_radius',
+  'theme_bg',
+  'theme_font',
+  'theme_layout',
+  'theme_density',
+  'theme_code',
+  'theme_show_song',
+  'theme_show_top8',
 ]);
+
+function isCanonicalRadiusRem(val) {
+  if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?rem$/.test(val)) return false;
+  const steps = Math.round(Number.parseFloat(val) * 32);
+  return steps >= 0 && steps <= 32 && `${steps / 32}rem` === val;
+}
 
 export async function onRequestPost({ request, env }) {
   if (!(await isAdmin(request, env))) {
@@ -36,15 +58,42 @@ export async function onRequestPost({ request, env }) {
 
     const stmts = [];
     for (const [key, rawVal] of entries) {
-      const val = String(rawVal ?? '').trim().slice(0, 1000);
+      let val = String(rawVal ?? '').trim().slice(0, 1000);
       if ((key === 'song_url' || key === 'fav_song_url' || key === 'avatar_url') && val !== '' && !isSafeHttpUrl(val, { allowRelative: true })) {
         return json({ error: `Invalid URL for ${key}.` }, 400);
       }
-      if ((key === 'comments_enabled' || key === 'github_auto_top8') && val !== 'true' && val !== 'false') {
+      if ((key === 'comments_enabled' || key === 'github_auto_top8' || key === 'theme_show_song' || key === 'theme_show_top8') && val !== 'true' && val !== 'false') {
         return json({ error: `${key} must be true or false.` }, 400);
       }
       if (key === 'github_username' && val !== '' && !/^[a-zA-Z0-9-]{1,39}$/.test(val)) {
         return json({ error: 'Invalid GitHub username.' }, 400);
+      }
+      if ((key === 'theme_brand' || key === 'theme_accent')) {
+        val = val.toLowerCase();
+        if (!/^#[0-9a-f]{6}$/.test(val)) {
+          return json({ error: `Invalid hex color for ${key}.` }, 400);
+        }
+      }
+      if (key === 'theme_preset' && !ALLOWED_PRESETS.has(val)) {
+        return json({ error: 'Invalid theme preset.' }, 400);
+      }
+      if (key === 'theme_radius' && !isCanonicalRadiusRem(val)) {
+        return json({ error: 'Invalid theme radius.' }, 400);
+      }
+      if (key === 'theme_bg' && !ALLOWED_BGS.has(val)) {
+        return json({ error: 'Invalid background style.' }, 400);
+      }
+      if (key === 'theme_font' && !ALLOWED_FONTS.has(val)) {
+        return json({ error: 'Invalid font choice.' }, 400);
+      }
+      if (key === 'theme_layout' && !ALLOWED_LAYOUTS.has(val)) {
+        return json({ error: 'Invalid layout mode.' }, 400);
+      }
+      if (key === 'theme_density' && !ALLOWED_DENSITIES.has(val)) {
+        return json({ error: 'Invalid spacing density.' }, 400);
+      }
+      if (key === 'theme_code' && val !== '' && !/^vui-[A-Za-z0-9_-]{20,240}$/.test(val)) {
+        return json({ error: 'Invalid Vanilla UI theme code.' }, 400);
       }
       stmts.push(
         env.DB.prepare(

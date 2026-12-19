@@ -1,0 +1,28 @@
+.vui-tab-list {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--vui-border);
+}
+
+.vui-tab {
+  padding: 0.625rem 1rem;
+  color: var(--vui-text);
+  background: transparent;
+  border: 0;
+  border-bottom: 0.125rem solid transparent;
+  cursor: pointer;
+}
+
+.vui-tab[aria-selected="true"] {
+  color: var(--vui-primary);
+  border-bottom-color: currentcolor;
+}
+
+.vui-tab:focus-visible {
+  outline: 0.125rem solid var(--vui-focus);
+  outline-offset: -0.125rem;
+}
+
+.vui-tab-panel {
+  padding: 1rem 0;
+}

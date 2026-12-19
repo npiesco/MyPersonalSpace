@@ -1,9 +1,20 @@
 <!doctype html>
-<html lang="en" data-vui-theme="mypersonalspace">
+<html lang="en" data-vui-theme="mypersonalspace" data-color-scheme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>MyPersonalSpace</title>
+  <script>
+    (() => {
+      try {
+        const stored = localStorage.getItem('mypersonalspace_color_mode');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const scheme = (stored === 'light' || stored === 'dark') ? stored : (prefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.colorScheme = scheme;
+        if (scheme === 'dark') document.documentElement.setAttribute('data-vui-theme', 'dark');
+      } catch {}
+    })();
+  </script>
   <link rel="stylesheet" href="/ui/styles/tokens.css" />
   <link rel="stylesheet" href="/ui/styles.css" />
   <link rel="stylesheet" href="/styles.css" />
@@ -27,6 +38,7 @@
       <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
         <a href="#top8">Top 8</a>
         <a href="#wall">Wall</a>
+        <div id="visitor-theme-host" class="visitor-theme-host"></div>
         <div id="auth-nav-host" class="auth-nav-host"></div>
         <div id="admin-toggle-host"></div>
       </nav>
@@ -49,7 +61,7 @@
       </section>
 
       <!-- PROFILE MUSIC PLAYER -->
-      <section class="box player-box">
+      <section id="song-box" class="box player-box">
         <div class="box-header blue">
           <span>Profile Song</span>
           <div id="song-source-badge-host"></div>
@@ -171,7 +183,7 @@
     </div>
   </div>
 
-  <!-- ADMIN DRAWER (Vanilla UI drawer) -->
+  <!-- ADMIN DRAWER (Vanilla UI drawer + tabs) -->
   <div id="admin-drawer-host"></div>
   <div hidden>
     <div id="admin-drawer-body" class="stack admin-drawer-body">
@@ -180,9 +192,77 @@
         Admin Key (optional if signed in as Admin)
         <input id="admin-key-input" type="password" placeholder="Paste ADMIN_KEY" autocomplete="off" />
       </label>
-      <p class="muted">Signing in as Admin or entering Admin Key unlocks editing profile, Top 8, users, and wall comments.</p>
+      <p class="muted">Signing in as Admin or entering Admin Key unlocks customizing theme, profile, Top 8, users, and wall comments.</p>
 
-      <hr class="divider" />
+      <div id="admin-tabs-host"></div>
+    </div>
+
+    <div id="admin-tab-customize" class="stack admin-tab-panel">
+      <div class="custom-grid">
+        <div id="custom-preset-host"></div>
+        <div id="custom-bg-host"></div>
+        <div id="custom-font-host"></div>
+      </div>
+
+      <div class="custom-colors-row">
+        <label class="color-picker-label">
+          <span>Brand Color</span>
+          <div class="color-input-wrap">
+            <input id="custom-brand-input" type="color" value="#003399" />
+            <code id="custom-brand-hex">#003399</code>
+          </div>
+        </label>
+        <label class="color-picker-label">
+          <span>Accent Header</span>
+          <div class="color-input-wrap">
+            <input id="custom-accent-input" type="color" value="#ff6600" />
+            <code id="custom-accent-hex">#ff6600</code>
+          </div>
+        </label>
+      </div>
+
+      <div id="custom-radius-host"></div>
+
+      <div class="custom-toggle-stack stack">
+        <div class="custom-toggle-row">
+          <span class="custom-label">Preview Visitor Mode</span>
+          <div id="custom-scheme-host"></div>
+        </div>
+        <div class="custom-toggle-row">
+          <span class="custom-label">Column Layout</span>
+          <div id="custom-layout-host"></div>
+        </div>
+        <div class="custom-toggle-row">
+          <span class="custom-label">Box Density</span>
+          <div id="custom-density-host"></div>
+        </div>
+      </div>
+
+      <div class="switch-row stack">
+        <div id="custom-show-song-host"></div>
+        <div id="custom-show-top8-host"></div>
+      </div>
+
+      <div class="stack">
+        <label>
+          Vanilla UI Theme Code (portable &amp; contrast-verified)
+          <input id="custom-theme-code" type="text" placeholder="vui-..." autocomplete="off" />
+        </label>
+        <div class="row">
+          <div id="custom-apply-code-host"></div>
+          <div id="custom-copy-code-host"></div>
+        </div>
+      </div>
+
+      <p id="custom-contrast-status" class="muted"></p>
+
+      <div class="row">
+        <div id="custom-save-host"></div>
+        <div id="custom-reset-host"></div>
+      </div>
+    </div>
+
+    <div id="admin-tab-profile" class="stack admin-tab-panel">
       <div class="switch-row stack">
         <div id="comments-switch-host"></div>
         <div id="github-auto-switch-host"></div>
@@ -203,8 +283,9 @@
         <label>Favorite Fallback URL <input name="fav_song_url" placeholder="https://open.spotify.com/track/... or /audio/track.mp3" /></label>
         <div id="save-settings-host"></div>
       </form>
+    </div>
 
-      <hr class="divider" />
+    <div id="admin-tab-top8" class="stack admin-tab-panel">
       <h3>Edit Top 8 Slot</h3>
       <form id="top8-form" class="stack">
         <label>
@@ -236,8 +317,9 @@
           <div id="clear-top8-host" class="danger-btn-host"></div>
         </div>
       </form>
+    </div>
 
-      <hr class="divider" />
+    <div id="admin-tab-users" class="stack admin-tab-panel">
       <h3>Users &amp; Roles</h3>
       <div id="admin-users-list" class="stack admin-users-list">
         <p class="muted">Sign in as Admin or enter Admin Key to manage accounts.</p>

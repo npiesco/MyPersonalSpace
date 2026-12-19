@@ -1,0 +1,85 @@
+{
+  "id": "select",
+  "name": "Select",
+  "description": "A labeled native select control.",
+  "category": "form",
+  "revision": "176aaf8b5e1049665f862ab9bfffe092db198a59c6d9344798ed8a2175cc25a9",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Whether interaction is disabled.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "description": "Identifier of an associated form element.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Visible component label.",
+      "runtimeType": "string",
+      "default": "Select"
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "Name used for native form submission.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "options",
+      "type": "{ label: string; value: string }[]",
+      "description": "Options available for selection.",
+      "runtimeType": "object[]",
+      "default": [
+        {
+          "label": "Option 1",
+          "value": "one"
+        },
+        {
+          "label": "Option 2",
+          "value": "two"
+        }
+      ]
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "description": "Whether the associated field is required.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "description": "Current component value.",
+      "runtimeType": "string",
+      "default": "one"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:select-change"
+  ],
+  "eventDetails": {
+    "vui:select-change": "{ value: string }"
+  },
+  "quality": {
+    "accessibilityPattern": "select",
+    "form": "native",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

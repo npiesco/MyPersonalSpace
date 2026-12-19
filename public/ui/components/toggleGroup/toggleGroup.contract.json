@@ -1,0 +1,57 @@
+{
+  "id": "toggleGroup",
+  "name": "Toggle Group",
+  "description": "Single- or multiple-selection pressed-state controls.",
+  "category": "form",
+  "revision": "f580a2ffd9ba7c8e7f1e9b4d54342b790ca786ce6fad933c457bde3f0d385060",
+  "props": [
+    {
+      "name": "options",
+      "type": "{ label: string; value: string }[]",
+      "description": "Options available for selection.",
+      "runtimeType": "object[]",
+      "default": [
+        {
+          "label": "One",
+          "value": "one"
+        },
+        {
+          "label": "Two",
+          "value": "two"
+        }
+      ]
+    },
+    {
+      "name": "type",
+      "type": "\"single\" | \"multiple\"",
+      "description": "Selection behavior type.",
+      "runtimeType": "string",
+      "default": "single"
+    },
+    {
+      "name": "value",
+      "type": "string | string[]",
+      "description": "Current component value.",
+      "runtimeType": "string",
+      "default": "one"
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:toggle-group-change"
+  ],
+  "eventDetails": {
+    "vui:toggle-group-change": "{ value: string | string[] }"
+  },
+  "quality": {
+    "accessibilityPattern": "toolbar",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "themeToggle",
+  "name": "Theme Toggle",
+  "description": "Theme switching through a configurable adapter.",
+  "category": "utility",
+  "revision": "95ebe034478dce7f757888bae99eb68d311abd8f85d3c55f3f5d6ea515a81abb",
+  "props": [
+    {
+      "name": "restoreOnDestroy",
+      "type": "boolean",
+      "description": "Whether destroy restores the original theme.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "readTheme",
+      "type": "() => string",
+      "description": "Optional function that returns the current theme.",
+      "runtimeType": null
+    },
+    {
+      "name": "restoreTheme",
+      "type": "() => void",
+      "description": "Optional function that restores the original theme.",
+      "runtimeType": null
+    },
+    {
+      "name": "themes",
+      "type": "string[]",
+      "description": "Theme names cycled by the toggle; defaults to dark and light.",
+      "runtimeType": null
+    },
+    {
+      "name": "writeTheme",
+      "type": "(theme: string) => void",
+      "description": "Optional function that applies a theme.",
+      "runtimeType": null
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:theme-change"
+  ],
+  "eventDetails": {
+    "vui:theme-change": "{ theme: string | null }"
+  },
+  "quality": {
+    "accessibilityPattern": "button",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "global"
+  }
+}

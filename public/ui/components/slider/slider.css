@@ -1,0 +1,4 @@
+.vui-slider-group { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: center; max-width: 28rem; }
+.vui-slider-group label { grid-column: 1 / -1; font-weight: 650; }
+.vui-slider-group input { width: 100%; accent-color: var(--vui-primary); }
+.vui-slider-group output { min-width: 3ch; font-variant-numeric: tabular-nums; }

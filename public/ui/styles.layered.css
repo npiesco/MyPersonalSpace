@@ -5,5 +5,10 @@
 @import "./components/button/button.css" layer(vanilla-ui);
 @import "./components/card/card.css" layer(vanilla-ui);
 @import "./components/drawer/drawer.css" layer(vanilla-ui);
+@import "./components/select/select.css" layer(vanilla-ui);
+@import "./components/slider/slider.css" layer(vanilla-ui);
 @import "./components/switch/switch.css" layer(vanilla-ui);
+@import "./components/tabs/tabs.css" layer(vanilla-ui);
+@import "./components/themeToggle/themeToggle.css" layer(vanilla-ui);
 @import "./components/toast/toast.css" layer(vanilla-ui);
+@import "./components/toggleGroup/toggleGroup.css" layer(vanilla-ui);

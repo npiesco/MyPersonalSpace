@@ -1,0 +1,54 @@
+{
+  "id": "tabs",
+  "name": "Tabs",
+  "description": "Keyboard-navigable tabbed content.",
+  "category": "navigation",
+  "revision": "234e6f4abcb89bd40d4f4a606760ba3686a61d11bdfc0e0076b7f45de26573ca",
+  "props": [
+    {
+      "name": "activeIndex",
+      "type": "number",
+      "description": "Zero-based active item index.",
+      "runtimeType": "number",
+      "default": 0
+    },
+    {
+      "name": "tabs",
+      "type": "{ label: string; content: string | Node | ((document: Document) => Node) }[]",
+      "description": "Tab labels and panel content.",
+      "runtimeType": "object[]",
+      "default": [
+        {
+          "label": "Tab 1",
+          "content": "This is the content for Tab 1."
+        },
+        {
+          "label": "Tab 2",
+          "content": "This is the content for Tab 2."
+        },
+        {
+          "label": "Tab 3",
+          "content": "This is the content for Tab 3."
+        }
+      ]
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [
+    "vui:tabs-change"
+  ],
+  "eventDetails": {
+    "vui:tabs-change": "{ activeIndex: number }"
+  },
+  "quality": {
+    "accessibilityPattern": "tabs",
+    "form": "none",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

@@ -1,0 +1,3 @@
+.vui-select-group { display: grid; gap: 0.35rem; max-width: 22rem; }
+.vui-select-group label { font-weight: 650; }
+.vui-select { padding: 0.55rem 0.7rem; color: var(--vui-text); background: var(--vui-surface); border: 1px solid var(--vui-border); border-radius: var(--vui-radius); }

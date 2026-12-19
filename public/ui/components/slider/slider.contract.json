@@ -1,0 +1,85 @@
+{
+  "id": "slider",
+  "name": "Slider",
+  "description": "A native pointer- and keyboard-controlled range input.",
+  "category": "form",
+  "revision": "046f5965dec61f5ac5f07b26749f67c239921bbee887cb549b923fbacb8ae369",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "description": "Whether interaction is disabled.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "description": "Identifier of an associated form element.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Visible component label.",
+      "runtimeType": "string",
+      "default": "Value"
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "description": "Maximum accepted value.",
+      "runtimeType": "number",
+      "default": 100
+    },
+    {
+      "name": "min",
+      "type": "number",
+      "description": "Minimum accepted value.",
+      "runtimeType": "number",
+      "default": 0
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "description": "Name used for native form submission.",
+      "runtimeType": "string",
+      "default": ""
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "description": "Whether the associated field is required.",
+      "runtimeType": "boolean",
+      "default": false
+    },
+    {
+      "name": "step",
+      "type": "number",
+      "description": "Value increment.",
+      "runtimeType": "number",
+      "default": 1
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "description": "Current component value.",
+      "runtimeType": "number",
+      "default": 50
+    }
+  ],
+  "methods": [
+    "update",
+    "destroy"
+  ],
+  "events": [],
+  "quality": {
+    "accessibilityPattern": "slider",
+    "form": "native",
+    "maturity": "baseline",
+    "parts": [],
+    "slots": [],
+    "state": "uncontrolled"
+  }
+}

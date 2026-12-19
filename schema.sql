@@ -72,7 +72,18 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('fav_song_url', 'https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT'),
   ('comments_enabled', 'true'),
   ('github_username', 'npiesco'),
-  ('github_auto_top8', 'true');
+  ('github_auto_top8', 'true'),
+  ('theme_preset', 'classic'),
+  ('theme_brand', '#003399'),
+  ('theme_accent', '#ff6600'),
+  ('theme_radius', '0.125rem'),
+  ('theme_bg', 'solid'),
+  ('theme_font', 'verdana'),
+  ('theme_layout', 'classic'),
+  ('theme_density', 'normal'),
+  ('theme_code', ''),
+  ('theme_show_song', 'true'),
+  ('theme_show_top8', 'true');
 
 -- Example Top 8 slots (edit live from the Admin drawer)
 INSERT OR IGNORE INTO top_eight (slot, type, title, url, image_url, note) VALUES

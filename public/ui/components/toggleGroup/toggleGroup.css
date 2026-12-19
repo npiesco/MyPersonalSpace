@@ -1,0 +1,30 @@
+.vui-toggle-group {
+  display: inline-flex;
+}
+
+.vui-toggle-group-item {
+  padding: 0.5rem 0.7rem;
+  color: var(--vui-text);
+  background: transparent;
+  border: 1px solid var(--vui-border);
+  cursor: pointer;
+}
+
+.vui-toggle-group-item + .vui-toggle-group-item {
+  margin-left: -1px;
+}
+
+.vui-toggle-group-item:first-child {
+  border-radius: var(--vui-radius) 0 0 var(--vui-radius);
+}
+
+.vui-toggle-group-item:last-child {
+  border-radius: 0 var(--vui-radius) var(--vui-radius) 0;
+}
+
+.vui-toggle-group-item.is-pressed {
+  z-index: 1;
+  color: var(--vui-primary-foreground);
+  background: var(--vui-primary);
+  border-color: var(--vui-primary);
+}

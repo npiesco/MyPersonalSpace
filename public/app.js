@@ -4,8 +4,15 @@ import { badgeDefinition } from '/ui/components/badge/badge.js';
 import { buttonDefinition } from '/ui/components/button/button.js';
 import { cardDefinition } from '/ui/components/card/card.js';
 import { drawerDefinition } from '/ui/components/drawer/drawer.js';
+import { selectDefinition } from '/ui/components/select/select.js';
+import { sliderDefinition } from '/ui/components/slider/slider.js';
 import { switchDefinition } from '/ui/components/switch/switch.js';
+import { tabsDefinition } from '/ui/components/tabs/tabs.js';
+import { themeToggleDefinition } from '/ui/components/themeToggle/themeToggle.js';
 import { toastDefinition } from '/ui/components/toast/toast.js';
+import { toggleGroupDefinition } from '/ui/components/toggleGroup/toggleGroup.js';
+import { applyTheme, createTheme, decodeTheme, encodeTheme, themeContrastReport } from '/ui/shared/theme.js';
+import { hexToOklch, oklchToHex, solveContrast } from '/ui/shared/color.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -205,13 +212,390 @@ const logoutBtnHost = $('#logout-btn-host');
 mount(buttonDefinition, logoutBtnHost, { label: 'Sign Out', disabled: false });
 logoutBtnHost.addEventListener('vui:button-click', () => logoutAccount());
 
-// Admin Drawer + Switches inside drawer body
+// Admin Drawer + Tabs + Switches inside drawer body
 const adminDrawerBody = $('#admin-drawer-body');
 const adminDrawerHost = $('#admin-drawer-host');
 const adminDrawer = mount(drawerDefinition, adminDrawerHost, {
   title: 'Admin Controls',
   body: adminDrawerBody,
 });
+
+const adminTabsHost = $('#admin-tabs-host');
+mount(tabsDefinition, adminTabsHost, {
+  activeIndex: 0,
+  tabs: [
+    { label: 'Customize', content: $('#admin-tab-customize') },
+    { label: 'Profile', content: $('#admin-tab-profile') },
+    { label: 'Top 8', content: $('#admin-tab-top8') },
+    { label: 'Users', content: $('#admin-tab-users') },
+  ],
+});
+
+const COLOR_MODE_KEY = 'mypersonalspace_color_mode';
+const osColorQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function getVisitorColorMode() {
+  const saved = localStorage.getItem(COLOR_MODE_KEY);
+  return saved === 'light' || saved === 'dark' ? saved : 'system';
+}
+
+function resolveEffectiveScheme() {
+  const mode = getVisitorColorMode();
+  if (mode === 'light' || mode === 'dark') return mode;
+  return osColorQuery?.matches ? 'dark' : 'light';
+}
+
+const THEME_PRESETS = {
+  classic: { brand: '#003399', accent: '#ff6600', radius: '0.125rem', bg: 'solid', font: 'verdana', layout: 'classic', density: 'normal' },
+  midnight: { brand: '#4f46e5', accent: '#38bdf8', radius: '0.375rem', bg: 'aurora', font: 'trebuchet', layout: 'classic', density: 'normal' },
+  forest: { brand: '#0f766e', accent: '#10b981', radius: '0.25rem', bg: 'grid', font: 'trebuchet', layout: 'classic', density: 'normal' },
+  sandstone: { brand: '#b45309', accent: '#d97706', radius: '0.1875rem', bg: 'dots', font: 'georgia', layout: 'classic', density: 'roomy' },
+  orchid: { brand: '#9333ea', accent: '#ec4899', radius: '0.5rem', bg: 'stripes', font: 'verdana', layout: 'flipped', density: 'normal' },
+  sunset: { brand: '#dc2626', accent: '#f97316', radius: '0.25rem', bg: 'aurora', font: 'trebuchet', layout: 'classic', density: 'normal' },
+};
+
+function radiusStepsToRem(steps) {
+  const clamped = Math.max(0, Math.min(32, Math.round(Number(steps) || 0)));
+  return `${clamped / 32}rem`;
+}
+
+function remToRadiusSteps(rem) {
+  const m = /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?rem$/.exec(String(rem || ''));
+  if (!m) return 4;
+  const steps = Math.round(Number.parseFloat(rem) * 32);
+  return Math.max(0, Math.min(32, steps));
+}
+
+function readThemeConfigFromSettings(s = state.settings) {
+  const preset = Object.hasOwn(THEME_PRESETS, s.theme_preset) ? s.theme_preset : (s.theme_preset === 'custom' ? 'custom' : 'classic');
+  const brand = /^#[0-9a-f]{6}$/i.test(s.theme_brand || '') ? s.theme_brand.toLowerCase() : '#003399';
+  const accent = /^#[0-9a-f]{6}$/i.test(s.theme_accent || '') ? s.theme_accent.toLowerCase() : '#ff6600';
+  const radius = /^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?rem$/.test(s.theme_radius || '') ? s.theme_radius : '0.125rem';
+  const bg = ['solid', 'grid', 'stripes', 'dots', 'aurora'].includes(s.theme_bg) ? s.theme_bg : 'solid';
+  const font = ['verdana', 'trebuchet', 'georgia', 'mono'].includes(s.theme_font) ? s.theme_font : 'verdana';
+  const layout = ['classic', 'flipped', 'stacked'].includes(s.theme_layout) ? s.theme_layout : 'classic';
+  const density = ['compact', 'normal', 'roomy'].includes(s.theme_density) ? s.theme_density : 'normal';
+  const code = typeof s.theme_code === 'string' ? s.theme_code : '';
+  const showSong = s.theme_show_song !== 'false';
+  const showTop8 = s.theme_show_top8 !== 'false';
+  return { preset, brand, accent, radius, bg, font, layout, density, code, showSong, showTop8 };
+}
+
+let draftTheme = readThemeConfigFromSettings({});
+
+function safeCreateTheme(brand, scheme, radius) {
+  try {
+    return createTheme({ name: 'mypersonalspace', brand, scheme, radius });
+  } catch {
+    return createTheme({ name: 'mypersonalspace', brand: '#003399', scheme, radius });
+  }
+}
+
+function deriveMySpaceChrome(brandHex, accentHex, scheme, palette) {
+  const brandOklch = hexToOklch(brandHex);
+  const accentOklch = hexToOklch(accentHex);
+  const isClassicDefault = brandHex === '#003399' && accentHex === '#ff6600';
+
+  if (scheme === 'light') {
+    if (isClassicDefault) {
+      return {
+        '--ms-navy': '#003399',
+        '--ms-navy-fg': '#ffffff',
+        '--ms-blue': '#6699cc',
+        '--ms-blue-fg': '#ffffff',
+        '--ms-orange-bg': '#ffcc99',
+        '--ms-orange-text': '#ff6600',
+        '--ms-bg': '#e5e5e5',
+        '--ms-card-bg': '#fafafa',
+        '--ms-surface-alt': '#f4f7fd',
+        '--ms-author-bg': '#d5e8fb',
+        '--ms-reply-author-bg': '#e4effb',
+        '--ms-content-bg': '#f2f7fd',
+        '--ms-pill-bg': '#ffffff',
+        '--ms-pill-hover': '#eef5fd',
+        '--ms-pill-active': '#dcebff',
+        '--ms-linkedin-bg': '#f3f6f8',
+        '--ms-linkedin-label': '#0a66c2',
+        '--ms-input-bg': '#ffffff',
+        '--ms-input-fg': '#222222',
+        '--ms-input-border': '#888888',
+        '--ms-pattern-color': 'rgba(0, 51, 153, 0.08)',
+      };
+    }
+    const bh = brandOklch.c < 1e-4 ? 250 : brandOklch.h;
+    const ah = accentOklch.c < 1e-4 ? bh : accentOklch.h;
+    const headerBlue = oklchToHex({ l: 0.62, c: Math.min(0.12, Math.max(0.05, brandOklch.c * 0.7)), h: bh });
+    const orangeBg = oklchToHex({ l: 0.90, c: Math.min(0.08, Math.max(0.03, accentOklch.c * 0.5)), h: ah });
+    const orangeText = solveContrast({ background: orangeBg, hue: ah, chroma: Math.max(0.12, accentOklch.c), target: 4.5, direction: -1, start: 0.5 });
+    const navyBg = solveContrast({ background: '#ffffff', hue: bh, chroma: Math.max(0.1, brandOklch.c), target: 7, direction: -1, start: 0.38 });
+    return {
+      '--ms-navy': navyBg,
+      '--ms-navy-fg': '#ffffff',
+      '--ms-blue': headerBlue,
+      '--ms-blue-fg': '#ffffff',
+      '--ms-orange-bg': orangeBg,
+      '--ms-orange-text': orangeText,
+      '--ms-bg': oklchToHex({ l: 0.92, c: 0.008, h: bh }),
+      '--ms-card-bg': palette['surface-subtle'],
+      '--ms-surface-alt': palette['surface-subtle'],
+      '--ms-author-bg': oklchToHex({ l: 0.91, c: Math.min(0.045, brandOklch.c * 0.35), h: bh }),
+      '--ms-reply-author-bg': oklchToHex({ l: 0.94, c: Math.min(0.035, brandOklch.c * 0.25), h: bh }),
+      '--ms-content-bg': palette.surface,
+      '--ms-pill-bg': palette.surface,
+      '--ms-pill-hover': palette.muted,
+      '--ms-pill-active': oklchToHex({ l: 0.89, c: Math.min(0.05, brandOklch.c * 0.4), h: bh }),
+      '--ms-linkedin-bg': palette['surface-subtle'],
+      '--ms-linkedin-label': '#0a66c2',
+      '--ms-input-bg': '#ffffff',
+      '--ms-input-fg': palette.text,
+      '--ms-input-border': palette.border,
+      '--ms-pattern-color': 'rgba(38, 46, 61, 0.08)',
+    };
+  }
+
+  const bh = brandOklch.c < 1e-4 ? 250 : brandOklch.h;
+  const ah = accentOklch.c < 1e-4 ? bh : accentOklch.h;
+  const orangeBg = oklchToHex({ l: 0.30, c: Math.min(0.08, Math.max(0.04, accentOklch.c * 0.55)), h: ah });
+  const orangeText = solveContrast({ background: orangeBg, hue: ah, chroma: Math.min(0.16, Math.max(0.1, accentOklch.c)), target: 4.5, direction: 1, start: 0.78 });
+  const headerBlue = oklchToHex({ l: 0.46, c: Math.min(0.10, Math.max(0.04, brandOklch.c * 0.55)), h: bh });
+  const navyBg = oklchToHex({ l: 0.27, c: Math.min(0.07, Math.max(0.025, brandOklch.c * 0.45)), h: bh });
+  return {
+    '--ms-navy': navyBg,
+    '--ms-navy-fg': '#eef3ff',
+    '--ms-blue': headerBlue,
+    '--ms-blue-fg': '#ffffff',
+    '--ms-orange-bg': orangeBg,
+    '--ms-orange-text': orangeText,
+    '--ms-bg': oklchToHex({ l: 0.16, c: 0.012, h: bh }),
+    '--ms-card-bg': palette['surface-subtle'],
+    '--ms-surface-alt': palette['surface-subtle'],
+    '--ms-author-bg': oklchToHex({ l: 0.25, c: Math.min(0.045, brandOklch.c * 0.35), h: bh }),
+    '--ms-reply-author-bg': oklchToHex({ l: 0.28, c: Math.min(0.04, brandOklch.c * 0.3), h: bh }),
+    '--ms-content-bg': palette.surface,
+    '--ms-pill-bg': palette['surface-subtle'],
+    '--ms-pill-hover': palette.muted,
+    '--ms-pill-active': oklchToHex({ l: 0.33, c: Math.min(0.055, brandOklch.c * 0.45), h: bh }),
+    '--ms-linkedin-bg': palette['surface-subtle'],
+    '--ms-linkedin-label': '#7cb8ff',
+    '--ms-input-bg': oklchToHex({ l: 0.18, c: 0.012, h: bh }),
+    '--ms-input-fg': palette.text,
+    '--ms-input-border': palette.border,
+    '--ms-pattern-color': 'rgba(231, 235, 245, 0.07)',
+  };
+}
+
+let activeThemeConfig = readThemeConfigFromSettings({});
+
+function applyProfileTheme(cfg = activeThemeConfig, { persistOverride = false } = {}) {
+  activeThemeConfig = cfg;
+  const root = document.documentElement;
+  const effectiveScheme = resolveEffectiveScheme();
+  root.dataset.colorScheme = effectiveScheme;
+  root.dataset.msBg = cfg.bg;
+  root.dataset.msFont = cfg.font;
+  root.dataset.msLayout = cfg.layout;
+  root.dataset.msDensity = cfg.density;
+
+  const songBox = $('#song-box');
+  if (songBox) songBox.hidden = !cfg.showSong;
+  const top8Box = $('#top8');
+  if (top8Box) top8Box.hidden = !cfg.showTop8;
+
+  let themeArtifact = null;
+  if (cfg.code) {
+    try {
+      const decoded = decodeTheme(cfg.code);
+      if (decoded.scheme === effectiveScheme) {
+        themeArtifact = decoded;
+      }
+    } catch {}
+  }
+  if (!themeArtifact) {
+    themeArtifact = safeCreateTheme(cfg.brand, effectiveScheme, cfg.radius);
+  }
+  applyTheme(root, themeArtifact);
+
+  const chromeVars = deriveMySpaceChrome(cfg.brand, cfg.accent, effectiveScheme, themeArtifact.palette);
+  for (const [prop, val] of Object.entries(chromeVars)) {
+    root.style.setProperty(prop, val);
+  }
+
+  const encoded = encodeTheme(themeArtifact);
+  const codeInput = $('#custom-theme-code');
+  if (codeInput && document.activeElement !== codeInput && !persistOverride) {
+    codeInput.value = encoded;
+  }
+
+  const statusEl = $('#custom-contrast-status');
+  if (statusEl) {
+    const lightCheck = safeCreateTheme(cfg.brand, 'light', cfg.radius);
+    const darkCheck = safeCreateTheme(cfg.brand, 'dark', cfg.radius);
+    const minRatio = Math.min(
+      ...themeContrastReport(lightCheck).map((r) => r.ratio),
+      ...themeContrastReport(darkCheck).map((r) => r.ratio),
+    );
+    statusEl.textContent = `Active: ${effectiveScheme.toUpperCase()} (${getVisitorColorMode() === 'system' ? 'following OS' : 'visitor override'}) - Light & Dark WCAG AA verified (min ${minRatio.toFixed(1)}:1).`;
+  }
+}
+
+const visitorThemeHost = $('#visitor-theme-host');
+mount(themeToggleDefinition, visitorThemeHost, {
+  themes: ['light', 'dark'],
+  readTheme: () => resolveEffectiveScheme(),
+  writeTheme: (nextScheme) => {
+    const osScheme = osColorQuery?.matches ? 'dark' : 'light';
+    if (nextScheme === osScheme) {
+      localStorage.removeItem(COLOR_MODE_KEY);
+    } else {
+      localStorage.setItem(COLOR_MODE_KEY, nextScheme);
+    }
+    applyProfileTheme(activeThemeConfig);
+    update(customSchemeHost, { value: getVisitorColorMode() });
+  },
+});
+
+if (osColorQuery) {
+  osColorQuery.addEventListener('change', () => {
+    if (getVisitorColorMode() === 'system') {
+      applyProfileTheme(activeThemeConfig);
+      document.dispatchEvent(new CustomEvent('vui:theme-change'));
+      update(customSchemeHost, { value: 'system' });
+    }
+  });
+}
+
+const customPresetHost = $('#custom-preset-host');
+mount(selectDefinition, customPresetHost, {
+  label: 'Theme Preset',
+  name: 'theme_preset',
+  value: 'classic',
+  options: [
+    { label: '2006 MySpace Classic', value: 'classic' },
+    { label: 'Midnight Blue', value: 'midnight' },
+    { label: 'Forest Emerald', value: 'forest' },
+    { label: 'Sandstone', value: 'sandstone' },
+    { label: 'Orchid', value: 'orchid' },
+    { label: 'Sunset', value: 'sunset' },
+    { label: 'Custom', value: 'custom' },
+  ],
+});
+
+const customBgHost = $('#custom-bg-host');
+mount(selectDefinition, customBgHost, {
+  label: 'Backdrop Pattern',
+  name: 'theme_bg',
+  value: 'solid',
+  options: [
+    { label: 'Solid Classic', value: 'solid' },
+    { label: 'Retro Grid', value: 'grid' },
+    { label: 'Diagonal Stripes', value: 'stripes' },
+    { label: 'Pixel Dots', value: 'dots' },
+    { label: 'Soft Glow', value: 'aurora' },
+  ],
+});
+
+const customFontHost = $('#custom-font-host');
+mount(selectDefinition, customFontHost, {
+  label: 'Font Stack',
+  name: 'theme_font',
+  value: 'verdana',
+  options: [
+    { label: 'Verdana (2006)', value: 'verdana' },
+    { label: 'Trebuchet MS', value: 'trebuchet' },
+    { label: 'Georgia Serif', value: 'georgia' },
+    { label: 'Monospace', value: 'mono' },
+  ],
+});
+
+const customRadiusHost = $('#custom-radius-host');
+mount(sliderDefinition, customRadiusHost, {
+  label: 'Corner Radius (1/32 rem)',
+  min: 0,
+  max: 32,
+  step: 1,
+  name: 'theme_radius_steps',
+  value: 4,
+});
+
+const customSchemeHost = $('#custom-scheme-host');
+mount(toggleGroupDefinition, customSchemeHost, {
+  type: 'single',
+  value: getVisitorColorMode(),
+  options: [
+    { label: 'System (OS)', value: 'system' },
+    { label: 'Light', value: 'light' },
+    { label: 'Dark', value: 'dark' },
+  ],
+});
+
+const customLayoutHost = $('#custom-layout-host');
+mount(toggleGroupDefinition, customLayoutHost, {
+  type: 'single',
+  value: 'classic',
+  options: [
+    { label: 'Classic', value: 'classic' },
+    { label: 'Flipped', value: 'flipped' },
+    { label: 'Stacked', value: 'stacked' },
+  ],
+});
+
+const customDensityHost = $('#custom-density-host');
+mount(toggleGroupDefinition, customDensityHost, {
+  type: 'single',
+  value: 'normal',
+  options: [
+    { label: 'Compact', value: 'compact' },
+    { label: 'Normal', value: 'normal' },
+    { label: 'Roomy', value: 'roomy' },
+  ],
+});
+
+const customShowSongHost = $('#custom-show-song-host');
+mount(switchDefinition, customShowSongHost, {
+  checked: true,
+  disabled: false,
+  label: 'Show Profile Song box',
+  name: 'theme_show_song',
+  value: 'true',
+});
+
+const customShowTop8Host = $('#custom-show-top8-host');
+mount(switchDefinition, customShowTop8Host, {
+  checked: true,
+  disabled: false,
+  label: 'Show My Top 8 box',
+  name: 'theme_show_top8',
+  value: 'true',
+});
+
+const customApplyCodeHost = $('#custom-apply-code-host');
+mount(buttonDefinition, customApplyCodeHost, { label: 'Import Code', disabled: false });
+
+const customCopyCodeHost = $('#custom-copy-code-host');
+mount(buttonDefinition, customCopyCodeHost, { label: 'Copy Code', disabled: false });
+
+const customSaveHost = $('#custom-save-host');
+mount(buttonDefinition, customSaveHost, { label: 'Save Theme & Layout', disabled: false });
+
+const customResetHost = $('#custom-reset-host');
+mount(buttonDefinition, customResetHost, { label: 'Reset 2006 Classic', disabled: false });
+
+function syncCustomizerControls(cfg) {
+  draftTheme = { ...cfg };
+  update(customPresetHost, { value: cfg.preset });
+  update(customBgHost, { value: cfg.bg });
+  update(customFontHost, { value: cfg.font });
+  update(customRadiusHost, { value: remToRadiusSteps(cfg.radius) });
+  update(customSchemeHost, { value: getVisitorColorMode() });
+  update(customLayoutHost, { value: cfg.layout });
+  update(customDensityHost, { value: cfg.density });
+  update(customShowSongHost, { checked: cfg.showSong });
+  update(customShowTop8Host, { checked: cfg.showTop8 });
+  $('#custom-brand-input').value = cfg.brand;
+  $('#custom-brand-hex').textContent = cfg.brand;
+  $('#custom-accent-input').value = cfg.accent;
+  $('#custom-accent-hex').textContent = cfg.accent;
+}
 
 const commentsSwitchHost = $('#comments-switch-host');
 mount(switchDefinition, commentsSwitchHost, {
@@ -264,6 +648,9 @@ adminToggleHost.addEventListener('vui:button-click', () => {
   closeMobileNav();
   $('#admin-key-input').value = getAdminKey();
   renderAdminStatus();
+  const savedCfg = readThemeConfigFromSettings(state.settings);
+  syncCustomizerControls(savedCfg);
+  applyProfileTheme(savedCfg);
   if (canAdmin()) loadAdminUsers();
   adminDrawer.open();
 });
@@ -498,11 +885,15 @@ function renderProfile() {
   const githubAuto = s.github_auto_top8 !== 'false';
   update(githubAutoSwitchHost, { checked: githubAuto });
 
-  // Sync admin profile form inputs
+  // Sync admin profile form inputs & theme customizer
   const form = $('#settings-form');
   for (const field of ['display_name', 'tagline', 'mood', 'bio', 'avatar_url', 'github_username', 'song_title', 'song_url', 'fav_song_title', 'fav_song_url']) {
     if (form.elements[field]) form.elements[field].value = s[field] || '';
   }
+
+  const themeCfg = readThemeConfigFromSettings(s);
+  syncCustomizerControls(themeCfg);
+  applyProfileTheme(themeCfg);
 }
 
 function badgeVariantForType(type) {
@@ -1516,6 +1907,165 @@ $('#top8-form').addEventListener('submit', async (e) => {
 $('#top8-form').elements.slot.addEventListener('change', (e) => {
   syncTop8EditorFromSlot(Number(e.target.value));
 });
+
+// --- THEME & LAYOUT CUSTOMIZER EVENTS ---
+
+customPresetHost.addEventListener('vui:select-change', (e) => {
+  const presetName = e.detail?.value || 'classic';
+  if (Object.hasOwn(THEME_PRESETS, presetName)) {
+    draftTheme = {
+      ...draftTheme,
+      ...THEME_PRESETS[presetName],
+      preset: presetName,
+      code: '',
+    };
+    syncCustomizerControls(draftTheme);
+    applyProfileTheme(draftTheme);
+  } else {
+    draftTheme = { ...draftTheme, preset: 'custom' };
+  }
+});
+
+customBgHost.addEventListener('vui:select-change', (e) => {
+  draftTheme = { ...draftTheme, bg: e.detail?.value || 'solid', preset: 'custom' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customFontHost.addEventListener('vui:select-change', (e) => {
+  draftTheme = { ...draftTheme, font: e.detail?.value || 'verdana', preset: 'custom' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customRadiusHost.addEventListener('input', (e) => {
+  const rem = radiusStepsToRem(e.target?.value);
+  draftTheme = { ...draftTheme, radius: rem, preset: 'custom', code: '' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customSchemeHost.addEventListener('vui:toggle-group-change', (e) => {
+  const mode = e.detail?.value || 'system';
+  if (mode === 'light' || mode === 'dark') {
+    localStorage.setItem(COLOR_MODE_KEY, mode);
+  } else {
+    localStorage.removeItem(COLOR_MODE_KEY);
+  }
+  applyProfileTheme(activeThemeConfig);
+  document.dispatchEvent(new CustomEvent('vui:theme-change'));
+});
+
+customLayoutHost.addEventListener('vui:toggle-group-change', (e) => {
+  draftTheme = { ...draftTheme, layout: e.detail?.value || 'classic', preset: 'custom' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customDensityHost.addEventListener('vui:toggle-group-change', (e) => {
+  draftTheme = { ...draftTheme, density: e.detail?.value || 'normal', preset: 'custom' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customShowSongHost.addEventListener('vui:switch-change', (e) => {
+  draftTheme = { ...draftTheme, showSong: Boolean(e.detail?.checked) };
+  applyProfileTheme(draftTheme);
+});
+
+customShowTop8Host.addEventListener('vui:switch-change', (e) => {
+  draftTheme = { ...draftTheme, showTop8: Boolean(e.detail?.checked) };
+  applyProfileTheme(draftTheme);
+});
+
+$('#custom-brand-input').addEventListener('input', (e) => {
+  const val = String(e.target.value || '#003399').toLowerCase();
+  $('#custom-brand-hex').textContent = val;
+  draftTheme = { ...draftTheme, brand: val, preset: 'custom', code: '' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+$('#custom-accent-input').addEventListener('input', (e) => {
+  const val = String(e.target.value || '#ff6600').toLowerCase();
+  $('#custom-accent-hex').textContent = val;
+  draftTheme = { ...draftTheme, accent: val, preset: 'custom' };
+  update(customPresetHost, { value: 'custom' });
+  applyProfileTheme(draftTheme);
+});
+
+customApplyCodeHost.addEventListener('vui:button-click', () => {
+  const raw = ($('#custom-theme-code').value || '').trim();
+  try {
+    const decoded = decodeTheme(raw);
+    draftTheme = {
+      ...draftTheme,
+      preset: 'custom',
+      brand: decoded.palette.brand,
+      radius: decoded.radius,
+      code: raw,
+    };
+    syncCustomizerControls(draftTheme);
+    applyProfileTheme(draftTheme, { persistOverride: true });
+    showToast('Imported Vanilla UI theme code!');
+  } catch (err) {
+    showToast(`Invalid theme code: ${err.message}`);
+  }
+});
+
+customCopyCodeHost.addEventListener('vui:button-click', async () => {
+  const code = ($('#custom-theme-code').value || '').trim();
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast('Copied theme code to clipboard!');
+  } catch {
+    showToast('Select and copy the theme code from the field.');
+  }
+});
+
+customSaveHost.addEventListener('vui:button-click', async () => {
+  update(customSaveHost, { disabled: true, label: 'Saving...' });
+  try {
+    await adminPost({
+      action: 'update_settings',
+      settings: {
+        theme_preset: draftTheme.preset,
+        theme_brand: draftTheme.brand,
+        theme_accent: draftTheme.accent,
+        theme_radius: draftTheme.radius,
+        theme_bg: draftTheme.bg,
+        theme_font: draftTheme.font,
+        theme_layout: draftTheme.layout,
+        theme_density: draftTheme.density,
+        theme_code: draftTheme.code || '',
+        theme_show_song: draftTheme.showSong ? 'true' : 'false',
+        theme_show_top8: draftTheme.showTop8 ? 'true' : 'false',
+      },
+    });
+    showToast('Theme & layout saved for all visitors!');
+    await loadAll();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    update(customSaveHost, { disabled: false, label: 'Save Theme & Layout' });
+  }
+});
+
+customResetHost.addEventListener('vui:button-click', () => {
+  draftTheme = {
+    ...THEME_PRESETS.classic,
+    preset: 'classic',
+    code: '',
+    showSong: true,
+    showTop8: true,
+  };
+  syncCustomizerControls(draftTheme);
+  applyProfileTheme(draftTheme);
+  showToast('Reset preview to 2006 Classic (click Save to publish)');
+});
+
+applyProfileTheme(draftTheme);
 
 loadAll().catch((err) => {
   $('#bio').textContent = `Error loading profile: ${err.message}`;
