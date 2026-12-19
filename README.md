@@ -2,7 +2,7 @@
   <img src="public/img/tom-crown.svg" width="112" height="112" alt="MyPersonalSpace Tom Crown Logo" />
   <h1>MyPersonalSpace</h1>
   <p><strong>A 2006 MySpace profile on Cloudflare Pages, D1, and Vanilla UI with zero frameworks.</strong></p>
-  <p><a href="https://mypersonalspace.iscopesolutions.net/#wall"><strong>Live site: https://mypersonalspace.iscopesolutions.net/#wall</strong></a></p>
+  <p><a href="https://mypersonalspace.iscopesolutions.net/"><strong>Live site: https://mypersonalspace.iscopesolutions.net/</strong></a></p>
 
   [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Workers-F38020?logo=cloudflare&logoColor=white)](wrangler.toml)
   [![D1](https://img.shields.io/badge/D1-7%20SQLite%20tables-0051C3?logo=sqlite&logoColor=white)](schema.sql)
