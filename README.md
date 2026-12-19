@@ -5,7 +5,7 @@
 
   [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20Workers-F38020?logo=cloudflare&logoColor=white)](wrangler.toml)
   [![D1](https://img.shields.io/badge/D1-7%20SQLite%20tables-0051C3?logo=sqlite&logoColor=white)](schema.sql)
-  [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-7%20components-2756D7)](https://npiesco.github.io/vanilla-ui/)
+  [![Vanilla UI](https://img.shields.io/badge/Vanilla%20UI-12%20components-2756D7)](https://npiesco.github.io/vanilla-ui/)
   [![API](https://img.shields.io/badge/API-6%20Pages%20Functions-0A7EA4)](#api-routes)
   [![Spotify](https://img.shields.io/badge/Spotify-Discord%20Gateway%20v10-1DB954?logo=spotify&logoColor=white)](discord-sync-worker/src/index.js)
   [![Discord](https://img.shields.io/badge/Discord-Stateless%20Worker%20Sync-5865F2?logo=discord&logoColor=white)](discord-sync-worker/wrangler.toml)
@@ -48,16 +48,26 @@ User accounts, roles, wall threads, and profile state live in **Cloudflare D1** 
 - **Role escalation and approval checks**: Registering with a valid `admin_key` (checked via SHA-256 `crypto.subtle.timingSafeEqual` against `env.ADMIN_KEY`) assigns the `Admin` group; otherwise accounts start in `User`. Every login and `getSessionUser()` check requires `users.approved = 1` and re-reads the user's current `group_id` from D1.
 - **Admin management (`PATCH /api/auth`, `GET /api/auth?users=1`)**: Admins (authenticated via `Admin` session cookie or `x-admin-key` header) can view all registered accounts in the **Admin** drawer and toggle `approved` or promote/demote `group_name` (`Admin` / `User`), with self-disable and self-demotion blocked on the active admin account.
 - **Wall ownership and threading (`comments`, `comment_reactions`)**: `comments.user_id` references `users(id)` (`ON DELETE SET NULL`), binding signed-in posts to `@handle` and allowing authors to edit or delete their own comments (`PUT`/`DELETE /api/wall`) alongside Admins. `comments.parent_id` enforces 1-level reply nesting, and `comment_reactions` keys `(comment_id, reactor_id, emoji)` across 8 emojis (`u_<user_id>` when signed in, `localStorage` UUID otherwise).
-- **Profile, Top 8, and music state (`settings`, `top_eight`, `song_history`)**: Key-value profile config (`display_name`, `bio`, `comments_enabled`, `github_username`, `github_auto_top8`, active/favorite track fields), ordered slots `1..8`, and per-track play counts shared with `discord-sync-worker`.
+- **Profile, Top 8, music, and theme state (`settings`, `top_eight`, `song_history`)**: Key-value profile config (`display_name`, `bio`, `comments_enabled`, `github_username`, `github_auto_top8`, active/favorite track fields, and `theme_*` customization keys), ordered slots `1..8`, and per-track play counts shared with `discord-sync-worker`.
 
 ---
 
-## Top 8, Wall Pagination, and Vanilla UI
+## Top 8, Wall Pagination, and Theme Customizer
 
 - **Top 8 slot types (`schema.sql`)**: `person`, `link`, `youtube` (parses `t=` / `start=` parameters into `youtube-nocookie.com/embed/...`), `x` (loads `platform.twitter.com/widgets.js`), `linkedin`, and `audio` (relative `/...` or `http(s)` audio).
 - **GitHub Slot #4 auto-fill (`functions/api/github.js`)**: Fetches owner non-fork repositories sorted by stars for `settings.github_username` (`Cache-Control: s-maxage=900`). If `api.github.com` returns `403` or `429` from shared Cloudflare egress IPs, it falls back to parsing `github.com/<user>?tab=repositories&type=source`.
 - **Keyset cursor pagination (`lib/wall-queries.js`)**: `GET /api/profile` and `GET /api/wall` paginate root comment threads by `c.id < cursor` (`ORDER BY c.id DESC`) and batch-fetch replies and reaction counts for the active page's root ID range. Page sizes are `5`, `10`, `15` (default), `25`, `50`, `100`, `500`, and `1000`, saved in `localStorage`.
-- **Bio links and theme (`public/ui/`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`; UI styling applies a custom `#003399` light theme (`data-vui-theme="mypersonalspace"`) over the pinned component manifest in `vanilla-ui.json`.
+- **Profile Customizer (`Admin` -> `Customize` tab, `public/app.js` + `functions/api/admin.js`)**: Opens inside the Admin drawer using Vanilla UI `tabs`, `select`, `slider`, `toggleGroup`, `switch`, and `button` controls backed by `public/ui/shared/theme.js` and `color.js`. Live-preview and persist to D1 (`theme_*` keys in `settings`) so every visitor sees your saved profile style:
+  - **Theme Presets:** `classic` (2006 MySpace Classic), `midnight` (Midnight Blue), `forest` (Forest Emerald), `sandstone`, `orchid`, `sunset`, or `custom`.
+  - **Colors:** Custom **Brand** (`theme_brand`) and **Accent** (`theme_accent`) hex pickers with automatic OKLCH contrast solving (WCAG AA-checked Light and Dark palettes).
+  - **Backdrop Pattern (`theme_bg`):** `solid`, `grid` (Retro Grid), `stripes` (Diagonal Stripes), `dots` (Pixel Dots), or `aurora` (Soft Glow).
+  - **Typography (`theme_font`):** `verdana`, `trebuchet`, `georgia`, or `mono`.
+  - **Corner Radius (`theme_radius`):** Continuous slider from `0rem` to `1rem` (`1/32 rem` steps).
+  - **Layout (`theme_layout`) & Density (`theme_density`):** `classic` (sidebar left), `flipped` (sidebar right), or `stacked` (single column); `compact`, `normal`, or `roomy` spacing.
+  - **Section Visibility:** Show or hide the **Profile Song** box (`theme_show_song`) and **My Top 8** box (`theme_show_top8`).
+  - **Portable Theme Codes (`theme_code`):** Copy or import Vanilla UI `vui-...` theme strings (`encodeTheme` / `decodeTheme`).
+- **Visitor Light/Dark Support (`themeToggle` in the top navigation bar)**: Defaults to each visitor's OS `prefers-color-scheme` and reacts to OS changes live (with a pre-paint script in `public/index.html` to prevent theme flash). Visitors can flip Light/Dark from the topbar button or choose `System (OS)` / `Light` / `Dark` (`localStorage` key `mypersonalspace_color_mode`) while preserving your chosen accent colors, layout, and typography.
+- **Bio links (`public/app.js`)**: Profile bios support plain text and safe `http(s)` `<a href="...">` links without `innerHTML`.
 
 ---
 
@@ -120,10 +130,10 @@ Create `.dev.vars` (gitignored) with at least `ADMIN_KEY`:
 ADMIN_KEY=replace-with-your-secret-key
 ```
 
-Run the Pages + Functions + local D1 dev server:
+Run the Pages + Functions + local D1 dev server (`wrangler.toml` binds `DB` to `mypersonalspace`):
 
 ```bash
-npx wrangler pages dev public --d1 DB=mypersonalspace --port 8788
+npx wrangler pages dev public --port 8788
 ```
 
 ### 4. Deploy Pages and Discord Sync Worker
@@ -162,4 +172,4 @@ Optional: set `LASTFM_USER` and `LASTFM_API_KEY` on `discord-sync-worker` via `w
 
 ## Credits
 
-- **[Vanilla UI](https://npiesco.github.io/vanilla-ui/)** (MIT, [Nicholas Piesco](https://github.com/npiesco)) - powers the UI controls (`avatar`, `badge`, `button`, `card`, `drawer`, `switch`, `toast`) as local zero-framework ESM modules in `public/ui/`.
+- **[Vanilla UI](https://npiesco.github.io/vanilla-ui/)** (MIT, [Nicholas Piesco](https://github.com/npiesco)) - powers the UI controls (`avatar`, `badge`, `button`, `card`, `drawer`, `select`, `slider`, `switch`, `tabs`, `themeToggle`, `toast`, `toggleGroup`) and OKLCH theme engine (`shared/theme.js`, `shared/color.js`) as local zero-framework ESM modules in `public/ui/`.
